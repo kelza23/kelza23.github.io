@@ -22,9 +22,14 @@ import { createLibrary } from './library.js';
   const inCareer = (i) => i >= career && i <= careerEnd;
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const portrait = matchMedia('(max-width:760px),(max-aspect-ratio:4/5)');
-  const canvas = $('#scene'),
+  const stage = $('.stage'),
+    chapters = $('.chapters'),
+    controls = $('.controls'),
+    contact = $('.contact'),
+    footer = $('#contact'),
+    canvas = $('#scene'),
     ctx = canvas.getContext('2d');
-  const knot = Wire.manifold();
+  let knot;
   const rescue = Wire.rescue();
   const models = {
     'heads-up': Wire.truck(),
@@ -44,6 +49,9 @@ import { createLibrary } from './library.js';
     small,
     starts,
     research,
+    contactTop,
+    pageEnd,
+    lastY = 0,
     active = -1;
   let time = 0,
     paused = false,
@@ -55,26 +63,43 @@ import { createLibrary } from './library.js';
     my = 0,
     ax = 0,
     ay = 0;
+  // Match a real orientation change by width as well as aspect. A toolbar
+  // showing or hiding on the same screen must never initiate a scroll.
+  const boundaries = () => [...starts, research, contactTop, pageEnd];
   function resize() {
-    clearTimeout(settleTimer);
-    settleTo = null;
-    visual = null;
-    const rect = canvas.getBoundingClientRect();
+    // Measure layout only when its boxes actually change. Safari's toolbar
+    // can resize the visual viewport repeatedly during a single swipe.
+    const rect = stage.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const rotated = starts && abs(rect.width - width) > 1 && (width > height) !== (rect.width > rect.height);
+    const old = rotated ? boundaries() : null;
     width = rect.width;
     height = rect.height;
     small = portrait.matches && !(height <= 520 && width > height);
-    const ratio = min(devicePixelRatio, 2);
-    // Re-measuring the text should not clear a stationary canvas.
-    const pixelsWide = Math.round(width * ratio),
-      pixelsHigh = Math.round(height * ratio);
+    const segments = small ? 120 : 208;
+    if (knot?.length !== segments + 1) knot = Wire.manifold(segments);
+    const ratio = min(devicePixelRatio || 1, 2, Math.sqrt(3800000 / (width * height)));
+    const pixelsWide = Math.round(width * ratio);
+    const pixelsHigh = Math.round(canvas.getBoundingClientRect().height * ratio);
     if (canvas.width !== pixelsWide) canvas.width = pixelsWide;
     if (canvas.height !== pixelsHigh) canvas.height = pixelsHigh;
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
     ctx.lineJoin = 'round';
-    const offset = (el) => el.getBoundingClientRect().top + scrollY;
+    const y = scrollY;
+    const offset = (el) => el.getBoundingClientRect().top + y;
     starts = panels.map(offset);
     research = offset($('#research'));
+    contactTop = offset(footer);
+    pageEnd = contactTop + footer.getBoundingClientRect().height;
     library.measure();
+    if (old && lastY > 0) {
+      const next = boundaries();
+      let i = 0;
+      while (i < old.length - 2 && lastY >= old[i + 1]) i++;
+      const fraction = clamp((lastY - old[i]) / max(1, old[i + 1] - old[i]));
+      lastY = next[i] + fraction * (next[i + 1] - next[i]);
+      scrollTo({ top: lastY, behavior: 'auto' });
+    }
     invalidate();
   }
 
@@ -123,35 +148,41 @@ import { createLibrary } from './library.js';
   }
 
   // A low, undulating mesh continues through each chapter.
+  let net = [];
   function ground(progress) {
     ctx.save();
     const horizon = height * (small ? 0.385 : 0.723),
       depth = height * (small ? 0.118 : 0.33);
     const n = small ? 44 : 94,
       rows = small ? 20 : 32;
-    const net = [];
+    if (net.length !== rows + 1)
+      net = Array.from({ length: rows + 1 }, () => Array.from({ length: n + 1 }, () => [0, 0]));
     for (let j = 0; j <= rows; j++) {
       const z = j / rows,
-        points = [];
+        points = net[j];
       for (let i = 0; i <= n; i++) {
         const x = (i / n - 0.5) * (1 + z * 1.3) + 0.5;
         const y =
           0.106 * sin(10 * x + z * 6 + time * 0.16 + progress) +
           0.055 * sin(17 * x - z * 4 + progress * 0.5) +
           0.14 * cos(5 * x + z * 4 + time * 0.07);
-        points.push([width * x, horizon + depth * (z * z * 1.12 + y)]);
+        points[i][0] = width * x;
+        points[i][1] = horizon + depth * (z * z * 1.12 + y);
       }
-      net.push(points);
       ctx.beginPath();
       trace(points);
       stroke('#88cedb', 0.65, (small ? 0.12 : 0.24) * (1 - z) ** 1.4);
     }
     ctx.beginPath();
-    for (let i = 0; i <= n; i++) trace(net.map((row) => row[i]));
+    for (let i = 0; i <= n; i++) {
+      ctx.moveTo(net[0][i][0], net[0][i][1]);
+      for (let j = 1; j <= rows; j++) ctx.lineTo(net[j][i][0], net[j][i][1]);
+    }
     stroke('#8da7d1', 0.6, small ? 0.044 : 0.09);
     ctx.restore();
   }
   function sculpture(cameraAt, t, diameter, arrival) {
+    const segments = knot.length - 1;
     const ribs = knot.map((slice) => slice.map(cameraAt));
     // Sweep a band of aqua around the knot, leaving cooler shadows behind.
     const order = ribs.map((p, i) => ({ p, i, z: (p[0][2] + p[28][2]) * 0.5 })).sort((a, b) => a.z - b.z);
@@ -191,8 +222,9 @@ import { createLibrary } from './library.js';
       }
     }
     if (arrival > 0 && arrival < 2.4) {
-      const end = floor((arrival / 2.4) * 208);
-      const tail = Array.from({ length: 23 }, (_, i) => ribs[(end + i + 186) % 208][0]);
+      const end = floor((arrival / 2.4) * segments);
+      const length = Math.round(segments * 0.106);
+      const tail = Array.from({ length: length + 1 }, (_, i) => ribs[(end + i - length + segments) % segments][0]);
       ctx.beginPath();
       trace(tail);
       stroke('#b1fff3', 2.05 * k, sin((PI * arrival) / 2.4));
@@ -206,7 +238,7 @@ import { createLibrary } from './library.js';
       ctx.beginPath();
       trace(pts);
       stroke('#47ffea', 0.85, 0.3);
-      const p = pts[floor(((t * 0.05 + j * 0.137) % 1) * 208)];
+      const p = pts[floor(((t * 0.05 + j * 0.137) % 1) * segments)];
       glow(p[0], p[1], diameter * 0.022, '#ff7d3fa1');
       ctx.globalAlpha = sceneOpacity;
       ctx.fillStyle = '#ff8449';
@@ -233,12 +265,15 @@ import { createLibrary } from './library.js';
       ctx.beginPath();
       for (const path of m.lines) {
         if (path.ink !== ink) continue;
-        if (path.layer) {
-          const rise = separation * path.layer;
-          trace(path.points.map(([x, y, z]) => project([x, y + rise, z])));
-        } else trace(path.points.map(project));
+        const rise = path.layer ? separation * path.layer : 0;
+        for (let j = 0; j < path.points.length; j++) {
+          const p = path.points[j];
+          const point = project(rise ? [p[0], p[1] + rise, p[2]] : p);
+          if (j === 0) ctx.moveTo(point[0], point[1]);
+          else ctx.lineTo(point[0], point[1]);
+        }
       }
-      if (ink > 2 && ink < 6 && !m.inkPalette) {
+      if (!small && ink > 2 && ink < 6 && !m.inkPalette) {
         ctx.shadowBlur = maze ? 4 : 9;
         ctx.shadowColor = ink === 5 ? '#fa5c24' : '#22dac3';
       }
@@ -250,9 +285,9 @@ import { createLibrary } from './library.js';
     ctx.save();
     const accent = icon === 'warning' ? '#ff854f' : '#50ffe1';
     const w = small ? width : width * 0.56;
-    const x = width * (small ? 0.5 : 0.722);
+    const x = width * (small ? 0.5 : height <= 370 ? 0.75 : 0.722);
     const font = max(12, min(16, w * 0.022));
-    const labelY = small ? height * (height <= 680 ? 0.369 : 0.395) : height * 0.803;
+    const labelY = small ? height * (height <= 680 ? 0.369 : 0.395) : height * (height <= 370 ? 0.766 : 0.803);
     ctx.globalAlpha = opacity * sceneOpacity;
     ctx.font = '700 ' + font + 'px Manrope, sans-serif';
     ctx.textBaseline = 'middle';
@@ -527,14 +562,15 @@ import { createLibrary } from './library.js';
       return [r * cos(u), 0.09 * sin(2 * u + angle) + 0.145 * v * sin(twist), r * sin(u)];
     };
     const angleAt = 2 * PI * (progress - about);
-    const mesh = Array.from({ length: 145 }, (_, i) =>
-      Array.from({ length: 21 }, (_, j) => at(ribbon((i * PI) / 72, j / 10 - 1))),
+    const steps = small ? 80 : 144;
+    const mesh = Array.from({ length: steps + 1 }, (_, i) =>
+      Array.from({ length: 21 }, (_, j) => at(ribbon((i * 2 * PI) / steps, j / 10 - 1))),
     );
     for (let i = 1; i < mesh.length; i++) {
       const a = mesh[i - 1],
         b = mesh[i];
       const lit = clamp(0.59 + b[10][2] * 0.8);
-      const hot = (0.5 + 0.5 * cos((i * PI) / 72 - angleAt)) ** 6;
+      const hot = (0.5 + 0.5 * cos((i * 2 * PI) / steps - angleAt)) ** 6;
       ctx.beginPath();
       for (let j = 0; j <= 20; j++) trace([a[j], b[j]]);
       stroke(hot > 0.18 ? '#8ffefa' : '#a5c9ff', small ? 0.62 : 0.81, amount * lit * (0.55 + 0.39 * hot));
@@ -588,36 +624,39 @@ import { createLibrary } from './library.js';
     ctx.restore();
   }
   // Local time starts once a scene comes into focus, not when the page loads.
-  const entered = new Map();
-  function renderScene(index, delta, opacity = 1) {
+  let sceneIndex = -1, entered = 0;
+  function renderScene(index, delta) {
     const t = motion.matches ? 0 : time;
     const isIntro = index === 0;
     const pos = index + delta;
     const crossing = pos > about && pos < careerEnd;
-    const fold = crossing ? wave(abs(delta), 0.19, 0.47) : 0;
+    // Keep project labels legible all the way to the next scene.
+    if (!crossing && !isIntro) delta *= 0.22;
+    const fold = crossing ? wave(abs(delta), 0.29, 0.48) : 0;
     const expansion = isIntro ? wave(delta, 0.25, 0.575) : 0;
     const relative = delta * (isIntro ? 1.94 : 0.71);
     const short = height <= 680;
+    const compact = !small && height <= 370;
     const diameter = small
       ? min(
           width * (isIntro ? 0.86 : 0.95),
           height * (isIntro ? (short ? 0.292 : 0.347) : short ? 0.322 : 0.395),
         )
-      : min(width * (isIntro ? 0.487 : 0.535), height * (isIntro ? 0.756 : 0.94));
+      : min(width * (isIntro ? 0.487 : 0.535), height * (compact ? 0.67 : isIntro ? 0.756 : 0.94));
     const isTruck = models[panels[index].id] === models['heads-up'];
     const isDriver = models[panels[index].id] === models.fellowship;
     const x =
-      width * (small ? 0.5 : 0.722) -
+      width * (small ? 0.5 : height <= 370 ? 0.75 : 0.722) -
       (isTruck ? diameter * 0.024 : 0) -
-      expansion * width * (small ? 0 : 0.145);
+      expansion * width * (small ? 0 : 0.045);
     const y =
       height * (small ? (isIntro ? 0.266 : short ? 0.241 : 0.25) : 0.476) +
-      expansion * height * (small ? 0.035 : 0) +
+      expansion * height * (small ? 0.015 : 0) +
       (isTruck && small && short ? height * 0.018 : 0) -
       (isDriver && small ? height * 0.012 : 0);
     const truckWidth = small ? min(diameter * (short ? 1.26 : 1.06), width * 0.948) : diameter * 0.94;
     const span =
-      (isTruck ? truckWidth : diameter) * (1 + expansion * 0.67 + (!isIntro ? 0.11 * abs(delta) : 0));
+      (isTruck ? truckWidth : diameter) * (1 + expansion * 0.38 + (!isIntro ? 0.11 * abs(delta) : 0));
     ctx.save();
     let toBand;
     if (fold > 0) {
@@ -626,11 +665,13 @@ import { createLibrary } from './library.js';
         pos,
         fold,
         min(diameter, height * (small ? 0.315 : 0.75)),
-        x - (small ? 0 : width * 0.222 * mid),
+        x - (small ? 0 : width * 0.04 * mid),
         y,
       );
     }
-    sceneOpacity = crossing ? 1 - wave(abs(delta), 0.24, 0.49) : opacity;
+    // Only the active model owns the caption, even when a swipe stops halfway.
+    sceneOpacity = crossing ? 1 - wave(abs(delta), 0.33, 0.49) : 1;
+    if (animate && !crossing) sceneOpacity *= 0.7 + 0.3 * wave(t - entered, 0, 0.16);
     if (isIntro) {
       const project = camera(
         [0, -0.43, 0],
@@ -642,10 +683,10 @@ import { createLibrary } from './library.js';
         x,
         y,
       );
-      sculpture(project, t + relative * 4, span, motion.matches ? 0 : t - (entered.get(index) ?? t));
+      sculpture(project, t + relative * 4, span, motion.matches ? 0 : t - entered);
     } else {
       const m = models[panels[index].id];
-      const elapsed = motion.matches ? (m.still ?? 0) : max(0, t - (entered.get(index) ?? t));
+      const elapsed = motion.matches ? (m.still ?? 0) : max(0, t - entered);
       const state = m.at ? { ...m, ...m.at(elapsed) } : m;
       const drift = m.drift ?? 1;
       const project = camera(
@@ -691,32 +732,32 @@ import { createLibrary } from './library.js';
     sceneOpacity = 1;
     ctx.restore();
   }
-  // The copy, illustration and chapter marker all read the same fractional position.
+  // Draw a single scene per frame, including at the midpoint of a swipe.
   function paint(position) {
     const index = Math.round(position);
     ctx.clearRect(0, 0, width, height);
-    for (const i of entered.keys()) if (abs(position - i) > 0.62) entered.delete(i);
-    if (abs(position - index) < 0.37 && !entered.has(index)) {
-      const still = models[panels[index].id]?.still ?? 0;
-      entered.set(index, time - (paused ? still : 0));
+    if (sceneIndex !== index) {
+      sceneIndex = index;
+      entered = time - (paused ? (models[panels[index].id]?.still ?? 0) : 0);
     }
     ground(position);
-    const start = floor(position);
-    const fraction = position - start;
-    const blend = wave(fraction, 0.38, 0.62);
-    if (blend > 0 && blend < 1 && (start < about || start >= careerEnd)) {
-      renderScene(start, fraction, 1 - blend);
-      renderScene(start + 1, fraction - 1, blend);
-    } else renderScene(index, position - index);
+    renderScene(index, position - index);
   }
   function updateControls(index) {
     if (active === index) return;
+    if (active === -1) {
+      copies.forEach((copy, j) => copy.toggleAttribute('inert', j !== index));
+    } else {
+      copies[active].setAttribute('inert', '');
+      copies[index].removeAttribute('inert');
+    }
     active = index;
     $('#number').textContent = String(index + 1).padStart(2, '0');
     $('.explore').href = '#' + (panels[index + 1]?.id || 'research');
     const showStops = inCareer(index);
     $('.ruler').hidden = showStops;
-    $('.chapters').hidden = !showStops;
+    chapters.hidden = !showStops;
+    controls.classList.toggle('in-career', showStops);
     stops.forEach((el, i) =>
       i === index - career ? el.setAttribute('aria-current', 'step') : el.removeAttribute('aria-current'),
     );
@@ -740,101 +781,53 @@ import { createLibrary } from './library.js';
       i === index ? el.setAttribute('aria-current', 'step') : el.removeAttribute('aria-current'),
     );
   }
-  // Resolve a partial transition when the reader stops scrolling.
-  // Ease back to following the scroll position when the reader resumes.
-  let scrollPosition = 0,
-    trip = null,
-    settleTimer,
-    settleTo = null,
-    visual = null,
-    lastFrame = 0;
-  function scrollChange() {
-    clearTimeout(settleTimer);
-    settleTo = null;
-    invalidate();
-    if (!motion.matches && !paused && !trip)
-      settleTimer = setTimeout(() => {
-        const near = Math.round(scrollPosition);
-        if (near >= 0 && abs(scrollPosition - near) > 0.11) {
-          settleTo = near;
-          invalidate();
-        }
-      }, 240);
-  }
-  function onScroll(now) {
-    const y = max(0, scrollY);
+  let currentPage, lastTravel;
+  let position = 0;
+  function onScroll(y) {
+    lastY = y;
     let i = 0;
     while (i < last && y >= starts[i + 1]) i++;
-    const over = max(0, y - starts[i] - max(0, (starts[i + 1] ?? research) - starts[i] - height));
-    const actual = i + (i === last ? 0 : clamp(over / height));
-    scrollPosition = actual;
-    const target = settleTo ?? actual;
-    if (
-      motion.matches ||
-      paused ||
-      trip ||
-      visual === null ||
-      abs(target - visual) > 1 ||
-      abs(target - visual) < 0.002
-    )
-      visual = target;
-    else
-      visual +=
-        (target - visual) * (1 - Math.exp(-max(8, min(55, now - lastFrame)) / (settleTo === null ? 36 : 94)));
-    lastFrame = now;
-    if (visual !== target) invalidate();
-    const position = motion.matches || paused ? Math.round(visual) : visual;
-    const index = Math.round(position);
+    const extra = max(0, (starts[i + 1] ?? research) - starts[i] - height);
+    // Native sticky positioning holds the text. No timer or independent spring
+    // changes the scene after the finger stops or reverses direction.
+    const raw = i + (i === last ? 0 : clamp((y - starts[i] - extra) / height));
+    const index = Math.round(raw);
+    const next = motion.matches || paused ? index : raw;
+    const atFooter = y > pageEnd - innerHeight * 1.38;
+    const tone = y >= research - 1 && y < contactTop - 1 ? 'paper' : index === about ? 'aqua' : 'ink';
+    const page = atFooter ? -2 : y > research - height * 0.35 ? 2 : index >= about ? 1 : index ? 0 : -1;
     library.read(y, motion.matches);
-    const atFooter = y > document.documentElement.scrollHeight - innerHeight * 1.38;
-    const wash = 1 - wave(abs(position - about), 0.31, 0.49);
-    $('.stage').style.setProperty('--wash', wash);
-    const tone = y >= research - 1 && y < $('#contact').offsetTop - 1 ? 'paper' : wash > 0.5 ? 'aqua' : 'ink';
     if (document.documentElement.dataset.tone !== tone) document.documentElement.dataset.tone = tone;
-    const page = atFooter ? -1 : y > research - height * 0.35 ? 2 : index >= about ? 1 : index ? 0 : -1;
-    $('.contact').toggleAttribute('data-active', atFooter);
-    nav.forEach((a, i) =>
-      i === page ? a.setAttribute('aria-current', 'location') : a.removeAttribute('aria-current'),
-    );
+    if (page !== currentPage) {
+      contact.toggleAttribute('data-active', atFooter);
+      nav.forEach((a, j) =>
+        j === page ? a.setAttribute('aria-current', 'location') : a.removeAttribute('aria-current'),
+      );
+      currentPage = page;
+    }
     updateControls(index);
-    if (inCareer(index))
-      $('.chapters').style.setProperty('--travel', clamp((position - career) / (stops.length - 1)));
-    copies.forEach((copy, j) => {
-      const distance = position - j;
-      const fade = motion.matches
-        ? Number(index === j)
-        : j === about
-          ? 1 - wave(abs(distance), 0.19, 0.31)
-          : 1 - wave(abs(distance), 0.23, position > about && position < careerEnd ? 0.405 : 0.487);
-      copy.style.opacity = fade;
-      copy.inert = index !== j;
-      const translate = motion.matches
-        ? 0
-        : Math.sign(distance) * wave(abs(distance), 0.19, 0.58) * -height * (small ? 0.025 : 0.085);
-      const hold = j > i ? y - starts[j] : min(over, j === last ? 0 : height);
-      const left = j === 0 && !small && !motion.matches ? -width * 0.052 * wave(distance, 0.17, 0.415) : 0;
-      copy.style.transform = 'translate(' + left + 'px,' + (hold + translate) + 'px)';
-    });
-    return motion.matches ? index : position;
+    if (inCareer(index)) {
+      const travel = clamp((next - career) / (stops.length - 1));
+      if (travel !== lastTravel) chapters.style.setProperty('--travel', travel);
+      lastTravel = travel;
+    }
+    // Oversize chapters (e.g. enlarged type) can use the extra scroll distance.
+    const shift = index === i ? min(extra, y - starts[i]) : 0;
+    const transform = shift > 1 ? 'translateY(' + -shift + 'px)' : '';
+    if (copies[index].style.transform !== transform) copies[index].style.transform = transform;
+    return next;
   }
-  let position = 0;
   function frame(now) {
     raf = 0;
-    if (document.hidden) return;
-    if (trip) {
-      const u = clamp((now - trip.start) / trip.duration);
-      scrollTo({ top: trip.y + (trip.end - trip.y) * smooth(u), behavior: 'instant' });
-      if (u === 1) trip = null;
-      dirty = true;
-    }
-    animate = !motion.matches && !paused && !$('dialog[open]');
-    const scrollChanged = dirty;
-    if (dirty) {
-      dirty = false;
-      position = onScroll(now);
-    }
+    if (document.hidden || !height) return;
+    const changed = dirty;
+    const y = changed ? max(0, scrollY) : lastY;
+    animate = !motion.matches && !paused && !document.body.classList.contains('dialog-open');
     if (animate) {
-      if (now - previous < 30 && !scrollChanged) {
+      // Cap idle animation at 30fps and scroll rendering at display rates up
+      // to 60fps. Sticky positioning remains independent of this clock.
+      const interval = changed ? 15 : 31;
+      if (now - previous < interval) {
         schedule();
         return;
       }
@@ -842,10 +835,14 @@ import { createLibrary } from './library.js';
       ax += (mx - ax) * 0.09;
       ay += (my - ay) * 0.09;
     }
+    if (changed) {
+      dirty = false;
+      position = onScroll(y);
+    }
     previous = now;
-    if (scrollY < research) paint(position);
-    const moving = library.paint(scrollY, motion.matches ? 0 : time, animate, motion.matches);
-    if (trip || (scrollY < research && animate) || moving) schedule();
+    if (y < research) paint(position);
+    const moving = library.paint(y, motion.matches ? 0 : time, animate, motion.matches);
+    if ((y < research && animate) || moving) schedule();
   }
   function schedule() {
     if (!raf) raf = requestAnimationFrame(frame);
@@ -854,11 +851,8 @@ import { createLibrary } from './library.js';
     dirty = true;
     schedule();
   }
-  // Adjacent controls follow the native scroll path. Long jumps bypass intervening scenes.
+  // Let the browser own smooth scrolling, including interruption by touch.
   function navigate(el) {
-    clearTimeout(settleTimer);
-    settleTo = null;
-    trip = null;
     const end = el.getBoundingClientRect().top + scrollY;
     const distance = abs(end - scrollY);
     if (location.hash !== '#' + el.id) history.pushState(null, '', '#' + el.id);
@@ -866,17 +860,8 @@ import { createLibrary } from './library.js';
       el.tabIndex = -1;
       el.focus({ preventScroll: true });
     }
-    if (!motion.matches && !paused && distance > 8 && distance <= height * 1.32) {
-      trip = {
-        start: performance.now(),
-        duration: inCareer(active) || inCareer(panels.indexOf(el)) ? 1300 : 890,
-        y: scrollY,
-        end,
-      };
-    } else {
-      visual = null;
-      scrollTo({ top: end, behavior: 'instant' });
-    }
+    const glide = !motion.matches && !paused && distance > 8 && distance <= height * 1.32;
+    scrollTo({ top: end, behavior: glide ? 'smooth' : 'auto' });
     invalidate();
   }
   function go(index) {
@@ -893,16 +878,8 @@ import { createLibrary } from './library.js';
   );
   $('.previous').onclick = () => go(active - 1);
   $('.next').onclick = () => go(active + 1);
-  function interrupt() {
-    if (!trip) return;
-    trip = null;
-    scrollChange();
-  }
-  for (const event of ['touchstart', 'pointerdown', 'wheel', 'keydown', 'popstate', 'resize'])
-    addEventListener(event, interrupt, { passive: true });
   const toggles = all('.motion');
   function toggleMotion() {
-    trip = null;
     paused = !paused;
     const label = paused ? 'Play animation' : 'Pause animation';
     for (const button of toggles) {
@@ -917,10 +894,14 @@ import { createLibrary } from './library.js';
     button.onclick = () => {
       const dialog = document.getElementById(button.dataset.dialog);
       dialog.showModal();
+      document.body.classList.add('dialog-open');
       dialog.scrollTop = 0;
     };
   });
-  all('dialog').forEach((d) => d.addEventListener('close', invalidate));
+  all('dialog').forEach((d) => d.addEventListener('close', () => {
+    document.body.classList.remove('dialog-open');
+    invalidate();
+  }));
   addEventListener('keydown', (e) => {
     if (e.altKey || e.metaKey || e.ctrlKey || $('dialog[open]') || scrollY > research - height * 0.8) return;
     if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
@@ -934,23 +915,24 @@ import { createLibrary } from './library.js';
       my = (e.clientY / height) * 2 - 1;
     }
   });
-  addEventListener('scroll', scrollChange, { passive: true });
-  addEventListener('resize', resize);
+  addEventListener('scroll', invalidate, { passive: true });
   document.addEventListener('visibilitychange', invalidate);
-  motion.addEventListener('change', () => {
-    trip = null;
-    resize();
-  });
-  document.fonts.ready.then(resize);
+  addEventListener('pageshow', invalidate);
+  motion.addEventListener('change', invalidate);
+  $('.story').classList.add('ready');
   const observer = new ResizeObserver(resize);
   observer.observe($('main'));
+  observer.observe(stage);
+  observer.observe($('.library'));
+  observer.observe(footer);
+  document.fonts.ready.then(resize);
   resize();
   // Older preview links should still take readers to the relevant passage.
   function resolveOldLink() {
     const target = { '#fatigue': '#fellowship', '#beyond': '#research' }[location.hash];
     if (!target) return;
     history.replaceState(history.state, '', target);
-    $(target).scrollIntoView({ behavior: 'instant' });
+    $(target).scrollIntoView({ behavior: 'auto' });
   }
   addEventListener('hashchange', resolveOldLink);
   resolveOldLink();

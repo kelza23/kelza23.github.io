@@ -63,9 +63,11 @@ export function createLibrary(invalidate) {
   });
   function scale(el, ctx) {
     const { width: w, height: h } = el.getBoundingClientRect();
-    const ratio = min(2, devicePixelRatio);
-    el.width = Math.round(w * ratio);
-    el.height = Math.round(h * ratio);
+    const ratio = min(2, devicePixelRatio || 1, Math.sqrt(3800000 / (w * h)));
+    const pixelWidth = Math.round(w * ratio);
+    const pixelHeight = Math.round(h * ratio);
+    if (el.width !== pixelWidth) el.width = pixelWidth;
+    if (el.height !== pixelHeight) el.height = pixelHeight;
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
     ctx.lineJoin = 'round';
     return [w, h];
@@ -134,6 +136,8 @@ export function createLibrary(invalidate) {
     const audio = clamp(shape - (rows.length - 3));
     const field = [];
     const phase = t * 0.47 + shape * 1.37;
+    const peakX = 0.38 * cos(phase * 0.43);
+    const peakZ = 0.49 * sin(phase * 0.52);
     for (let j = 0; j <= n; j++) {
       const z = (2 * j) / n - 1,
         row = [];
@@ -141,11 +145,11 @@ export function createLibrary(invalidate) {
         const x = (2 * i) / n - 1;
         const hill = (a, b, k) => exp(-k * ((x - a) ** 2 + (z - b) ** 2));
         const peaks =
-          0.87 * hill(0.38 * cos(phase * 0.43), -0.31, 5.7) +
-          0.63 * hill(-0.57, 0.49 * sin(phase * 0.52), 10) -
+          0.87 * hill(peakX, -0.31, 5.7) +
+          0.63 * hill(-0.57, peakZ, 10) -
           0.56 * hill(0.28, 0.39, 8) +
           0.11 * sin(5 * x + phase) * cos(5 * z + phase * 0.3);
-        const wave = 0.54 * cos(x * 11 + phase + z * 2) * exp(-1.85 * (x * x + z * z));
+        const wave = audio ? 0.54 * cos(x * 11 + phase + z * 2) * exp(-1.85 * (x * x + z * z)) : 0;
         const y = (peaks - 0.12) * (1 - audio) + audio * wave;
         const u = x * c + z * s,
           depth = z * c - x * s;

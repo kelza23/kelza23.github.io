@@ -14,13 +14,18 @@
   --border: #364047;
   --edge: 5.1vw;
   --left: 8.1vw;
-  --bar: clamp(74px, 11svh, 112px);
+  --bar: clamp(74px, 11vh, 112px);
+}
+@supports (height: 100svh) {
+  :root { --bar: clamp(74px, 11svh, 112px); }
 }
 * {
   box-sizing: border-box;
 }
 html {
   scroll-behavior: auto;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
   scroll-padding-top: 0;
 }
 body {
@@ -145,9 +150,12 @@ nav a[aria-current],
 .stage {
   position: sticky;
   top: 0;
+  height: 100vh;
+  margin-bottom: -100vh;
   height: 100svh;
   margin-bottom: -100svh;
   pointer-events: none;
+  overflow: hidden;
   overflow: clip;
 }
 #scene {
@@ -253,8 +261,46 @@ nav a[aria-current],
 .ruler a:hover:before {
   background: var(--hot);
 }
+/* Each section keeps its real anchor. The overlapping tracks let native sticky
+   positioning pin the copy to the same viewport as the canvas in either direction. */
 .panel {
+  display: flow-root;
+  pointer-events: none;
+}
+@media screen {
+  .story.ready .panel-track {
+    margin: -65vh 0;
+    margin-block: -65svh;
+  }
+  .story.ready .panel-track::after {
+    display: block;
+    content: '';
+    height: 130vh;
+    height: 130svh;
+  }
+  .story.ready .panel:last-child .panel-track {
+    margin-bottom: 0;
+  }
+  .story.ready .panel:last-child .panel-track::after {
+    height: 65vh;
+    height: 65svh;
+  }
+  .story.ready .panel-frame {
+    position: sticky;
+    top: 0;
+  }
+  .story.ready .copy {
+    transition: opacity 135ms ease-out;
+  }
+  .story.ready .copy[inert] {
+    opacity: 0;
+    visibility: hidden;
+    transition: none;
+  }
+}
+.panel-frame {
   position: relative;
+  min-height: 100vh;
   min-height: 100svh;
   display: flex;
   align-items: center;
@@ -339,7 +385,7 @@ dialog form {
   float: right;
   margin: -10px -10px 10px 10px;
 }
-body:has(dialog[open]) {
+body.dialog-open {
   overflow: hidden;
 }
 @media (max-width: 950px) {
@@ -373,7 +419,7 @@ body:has(dialog[open]) {
   .contact span {
     margin-left: 4px;
   }
-  .panel {
+  .panel-frame {
     align-items: flex-start;
     padding-top: 47svh;
     padding-bottom: 14svh;
@@ -452,7 +498,7 @@ body:has(dialog[open]) {
   }
 }
 @media (max-height: 680px) {
-  .panel {
+  .panel-frame {
     padding-bottom: 96px;
   }
   .controls {
@@ -485,10 +531,10 @@ body:has(dialog[open]) {
   pointer-events: none;
 }
 @media (max-width: 760px), (max-aspect-ratio: 4/5) {
-  .panel {
+  .panel-frame {
     padding-top: max(44svh, 180px);
   }
-  .intro {
+  .intro .panel-frame {
     padding-top: 49svh;
   }
   .copy {
@@ -496,10 +542,10 @@ body:has(dialog[open]) {
   }
 }
 @media (max-height: 680px) and (max-width: 760px) {
-  .panel {
+  .panel-frame {
     padding-top: 40svh;
   }
-  .intro {
+  .intro .panel-frame {
     padding-top: 46svh;
   }
   .panel .lead {
@@ -513,9 +559,8 @@ body:has(dialog[open]) {
   :root {
     --bar: 54px;
   }
-  .panel,
-  .intro {
-    padding: 65px var(--left) 78px;
+  .panel .panel-frame {
+    padding: 56px var(--left) 62px;
   }
   .panel .copy {
     width: 46%;
@@ -537,12 +582,10 @@ body:has(dialog[open]) {
   }
 }
 @media (max-height: 520px) and (orientation: landscape) {
-  .intro {
+  .intro .panel-frame {
     align-items: center;
   }
-  .panel {
-    padding-bottom: 70px;
-  }
+
 
   .intro .lead {
     font-size: 14px;
@@ -1024,8 +1067,7 @@ footer h2 {
   .terrain {
     display: none;
   }
-  .panel,
-  .intro,
+  .panel-frame,
   .library,
   .library-intro,
   footer {
@@ -1156,7 +1198,7 @@ footer h2 {
   }
 }
 @media (max-width: 760px), (max-aspect-ratio: 4/5) {
-  .controls:has(.chapters:not([hidden])) :is(.prompt, .counter) {
+  .controls.in-career :is(.prompt, .counter) {
     display: none;
   }
   .chapters {
@@ -1180,7 +1222,7 @@ footer h2 {
   }
 }
 @media (max-width: 395px) {
-  .controls:has(.chapters:not([hidden])) .explore {
+  .controls.in-career .explore {
     display: none;
   }
   .chapters {
@@ -1195,7 +1237,7 @@ footer h2 {
     width: 38px;
     margin-inline: -19px;
   }
-  .controls:has(.chapters:not([hidden])) .motion {
+  .controls.in-career .motion {
     width: 32px;
   }
   .circle {
@@ -1210,7 +1252,7 @@ footer[tabindex='-1']:focus {
   outline: none;
 }
 @media (max-height: 610px) and (orientation: portrait) {
-  .panel {
+  .panel-frame {
     padding-bottom: 68px;
   }
 }
@@ -1298,8 +1340,12 @@ h2 em {
   inset: 0;
   background: var(--hot);
   transform-origin: left;
-  transform: scaleX(var(--wash, 0));
+  transform: scaleX(0);
+  transition: transform 180ms ease-out;
   pointer-events: none;
+}
+:root[data-tone='aqua'] .stage:before {
+  transform: scaleX(1);
 }
 .stage canvas {
   position: relative;
@@ -1497,5 +1543,54 @@ h1 br {
   #about h2 {
     background: white;
     color: black;
+  }
+}
+
+/* The phone wireframe and its ground occupy only the upper part of the stage. */
+@media (max-width: 760px), (max-aspect-ratio: 4/5) {
+  #scene {
+    height: 64%;
+  }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  #scene {
+    height: 100%;
+  }
+}
+
+/* On compact landscape screens keep controls clear of long project notes. */
+@media (orientation: landscape) and (max-height: 370px) {
+  .panel .panel-frame {
+    padding: 54px var(--left) 10px;
+  }
+  .panel .copy {
+    width: 53%;
+    padding-bottom: 0;
+  }
+  .panel h2 {
+    font-size: clamp(21px, 4vw, 26px);
+    margin: 0 0 6px;
+  }
+  .panel .lead {
+    line-height: 1.38;
+  }
+  .panel .detail {
+    margin-top: 5px;
+  }
+  .controls {
+    left: 55%;
+    justify-content: center;
+  }
+  .controls :is(.explore, .ruler, .chapters) {
+    display: none;
+  }
+  .controls .counter {
+    margin-right: 4px;
+  }
+  .about-links {
+    gap: 0 8px;
+  }
+  #about .about-links a {
+    padding: 8px;
   }
 }

@@ -80,9 +80,9 @@ export const Wire = (() => {
   }
 
   // A closed trefoil curve with a moving normal frame. Each rib is a 3D section.
-  function manifold() {
+  function manifold(segments = 208) {
     const centre = (t) => [sin(t) + 2 * sin(2 * t), cos(t) - 2 * cos(2 * t), -1.06 * sin(3 * t)];
-    const ribs = loop(208, (u) => {
+    const ribs = loop(segments, (u) => {
       const t = u * tau,
         c = centre(t),
         d = centre(t + 0.0001);

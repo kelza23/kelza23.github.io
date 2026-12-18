@@ -20,7 +20,7 @@
   <link rel="preload" href="/fonts/manrope.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/src/portfolio/style.css">
   <script type="module" src="/src/portfolio/story.js"></script>
-  <noscript><style>.stage,.terrain,.motion,.panel button,#ribbon{display:none}.panel{min-height:0;padding:110px var(--left) 20px}.copy{width:100%}dialog{display:block;position:relative;margin:2rem auto;max-height:none}dialog form{display:none}#about{background:#42ffe2}</style></noscript>
+  <noscript><style>.stage,.terrain,.motion,.panel button,#ribbon{display:none}.panel-frame{min-height:0;padding:110px var(--left) 20px}.copy{width:100%}dialog{display:block;position:relative;margin:2rem auto;max-height:none}dialog form{display:none}#about{background:#42ffe2}</style></noscript>
 </head>
 <body>
   <a class="skip" href="#about">Skip the interactive projects</a>
@@ -68,45 +68,56 @@
         </div>
       </div>
       <section class="panel intro" id="home">
+        <div class="panel-track"><div class="panel-frame">
         <div class="copy">
           <h1>Kelvin <br><span>Choo</span><i>.</i></h1>
           <p class="speciality">Applied AI &amp; optimisation</p>
           <p class="lead">I’m an engineer based in Geelong, Australia. I work with industry partners to design and test AI systems that support operational decisions.</p>
         </div>
+        </div></div>
       </section>
       <section class="panel" id="heads-up">
+        <div class="panel-track"><div class="panel-frame">
         <div class="copy">
           <h2>Heads Up <br><em>Safe Route</em></h2>
           <p class="lead">At Swinburne, I help develop real-time alerts for heavy vehicle drivers and fleet operators. The system detects overhead hazards such as low bridges and overhanging branches.</p>
           <p class="visually-hidden">In this example, a 4.25 m truck approaches a bridge with 3.80 m clearance. The driver receives a low bridge warning and stops before the span.</p>
           <a class="detail" href="https://www.swinburne.edu.au/news/2026/03/swinburne-secures-national-funding-to-boost-heavy-vehicle-safety-with-real-time-hazard-detection0/">Project announcement <span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M5 5H19V19"/></svg></span></a>
         </div>
+        </div></div>
       </section>
       <section class="panel" id="sar" aria-describedby="maze-description">
         <p id="maze-description" hidden>Three Unitree Go2 robot dogs walk along dotted aqua routes through a maze. A Go2 reaches the target and sends its location to the drone overhead.</p>
+        <div class="panel-track"><div class="panel-frame">
         <div class="copy">
           <h2>Search &amp; Rescue <br><em>Competition</em></h2>
           <p class="lead">I served on the organising committee for the 2026 IEEE SMCS competition. Teams developed search strategies in simulation. Finalists then tested them with Unitree Go2 robots in a physical maze.</p>
           <a class="detail" href="https://www.ieeesmc.org/2026-sar-competition/">Explore the competition <span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M5 5H19V19"/></svg></span></a>
         </div>
+        </div></div>
       </section>
       <section class="panel" id="safe2go">
+        <div class="panel-track"><div class="panel-frame">
         <div class="copy">
           <h2>Safe2Go <br><em>DriverAssist</em></h2>
           <p class="lead">I led Deakin’s computer vision research for Safe2Go DriverAssist. Developed with Alstom, the prototype analyses camera footage to flag passengers who may be at risk of falling as they board.</p>
           <p class="visually-hidden">In the animation, a camera tracks a passenger boarding a tram. A potential fall risk alert appears while they are unsteady and clears when they reach the handrail.</p>
           <button class="detail" data-dialog="role">Inside the prototype <span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3V21M3 12H21"/></svg></span></button>
         </div>
+        </div></div>
       </section>
       <section class="panel" id="rail">
+        <div class="panel-track"><div class="panel-frame">
         <div class="copy">
           <h2>Decision support <br><em>system</em></h2>
           <p class="lead">I developed algorithms to help rail planners compare maintenance schedules. The models account for workshop capacity, the risk of component failure and the number of trains needed in service.</p>
           <p class="visually-hidden">In the example schedule, two trains need the workshop at the same time. Their maintenance windows move apart to avoid the conflict.</p>
           <button class="detail" data-dialog="methods">Research methods <span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3V21M3 12H21"/></svg></span></button>
         </div>
+        </div></div>
       </section>
       <section class="panel" id="about">
+        <div class="panel-track"><div class="panel-frame">
         <div class="copy">
 
           <h2>From research <br>to practice<span>.</span></h2>
@@ -116,38 +127,47 @@
             <button class="detail" data-dialog="approach" aria-haspopup="dialog">How I work <span aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3V21M3 12H21"/></svg></span></button>
           </div>
         </div>
+        </div></div>
       </section>
       <section class="panel career" id="journey">
+        <div class="panel-track"><div class="panel-frame">
         <div class="copy">
           <h2>Civil <br>engineering<span>.</span></h2>
           <p class="period">UCSI University &amp; Deakin University</p>
           <p class="lead">My honours project focused on water treatment. I also worked on road maintenance during an internship with the City of Greater Geelong.</p>
           <a class="detail" href="https://link.springer.com/chapter/10.1007/978-981-16-4059-9_12">Biochar chapter · Springer <span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M5 5H19V19"/></svg></span></a>
         </div>
+        </div></div>
       </section>
       <section class="panel career" id="doctoral">
+        <div class="panel-track"><div class="panel-frame">
         <div class="copy">
           <h2>Doctoral <br>research<span>.</span></h2>
           <p class="period">Deakin University</p>
           <p class="lead">My PhD in Engineering focused on rail maintenance optimisation. Working with Downer and the Rail Manufacturing CRC, I modelled task durations and failure risks to compare schedules.</p>
           <a class="detail" href="#rail">Decision support system <span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V3M4 11 12 3 20 11"/></svg></span></a>
         </div>
+        </div></div>
       </section>
       <section class="panel career" id="fellowship">
+        <div class="panel-track"><div class="panel-frame">
         <div class="copy">
           <h2>Research <br>leadership<span>.</span></h2>
           <p class="period">2023–2025</p>
           <p class="lead">As a Research Fellow at Deakin, I led computer vision research with Alstom and evaluated immersive training with FLAIM Systems. I supervised PhD and undergraduate students and co-authored studies on driver fatigue detection and drone image classification.</p>
           <a class="detail" href="https://doi.org/10.5954/ICAROB.2025.OS26-1">Read the driver fatigue study <span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M5 5H19V19"/></svg></span></a>
         </div>
+        </div></div>
       </section>
       <section class="panel career" id="swinburne">
+        <div class="panel-track"><div class="panel-frame">
         <div class="copy">
           <h2>Applied AI <br>at Swinburne<span>.</span></h2>
           <p class="period">2025–present</p>
           <p class="lead">I develop AI research proposals with industry partners and contribute to Heads Up Safe Route. In 2026, I also helped organise the IEEE SMCS Search &amp; Rescue Competition.</p>
           <a class="detail" href="#heads-up">Latest projects <span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V3M4 11 12 3 20 11"/></svg></span></a>
         </div>
+        </div></div>
       </section>
     </div>
     <section id="research" class="library" aria-labelledby="papers-heading">
