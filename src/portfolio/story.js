@@ -44,15 +44,16 @@ import { createLibrary } from './library.js';
     fellowship: { ...Wire.driver(), yaw: -0.23, mobileSize: 10.85 },
     swinburne: { ...rescue, network: true, yaw: 0.45, pitch: 0.5, size: 21.3, drift: 0.55 },
   };
-  // Respect the OS default, with an explicit per-site choice on this browser.
+  // Pause is local to this visit. Only remember an explicit opt-in to
+  // playback when the device requests reduced motion.
   const motionKey = 'portfolio.motion';
   function initialPause() {
+    if (!motion.matches) return false;
     try {
-      const value = localStorage.getItem(motionKey);
-      if (value === 'pause') return true;
-      if (value === 'play-reduced' && motion.matches) return false;
-    } catch { /* Storage can be unavailable in private browsing. */ }
-    return motion.matches;
+      return localStorage.getItem(motionKey) !== 'play-reduced';
+    } catch {
+      return true;
+    }
   }
   const library = createLibrary(invalidate);
   let width,
@@ -961,8 +962,7 @@ import { createLibrary } from './library.js';
       previous = 0;
     }
     try {
-      if (paused) localStorage.setItem(motionKey, 'pause');
-      else if (motion.matches) localStorage.setItem(motionKey, 'play-reduced');
+      if (!paused && motion.matches) localStorage.setItem(motionKey, 'play-reduced');
       else localStorage.removeItem(motionKey);
     } catch { /* Session only. */ }
     updatePlayback();

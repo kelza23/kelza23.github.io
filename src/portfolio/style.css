@@ -103,12 +103,12 @@ header,
   display: flex;
   align-items: center;
   justify-content: space-between;
-  left: var(--edge);
-  right: var(--edge);
 }
 header {
   height: var(--bar);
   position: fixed;
+  inset: 0 0 auto;
+  padding-inline: var(--edge);
   z-index: 5;
   font-size: var(--ui-size);
   font-weight: var(--ui-weight);
@@ -117,9 +117,14 @@ header:before {
   content: '';
   background: linear-gradient(var(--header, var(--base)) 0% 56%, transparent);
   position: absolute;
-  inset: 0 calc(-1 * var(--edge)) -20px;
+  inset: 0 0 -20px;
   z-index: -1;
   pointer-events: none;
+}
+/* Keep an opaque edge above the navigation as Safari retracts its toolbar. */
+:root[data-tone='paper'] header::before {
+  inset: -200% 0 0;
+  background: var(--base);
 }
 .logo {
   display: grid;
@@ -176,6 +181,7 @@ nav a[aria-current],
 }
 .controls {
   position: absolute;
+  inset-inline: var(--edge);
   bottom: 5.4svh;
   z-index: 2;
   pointer-events: none;
@@ -676,6 +682,22 @@ button.detail:hover span {
 .library-body {
   min-width: 0;
 }
+/* Safari can display page content above the fixed header. Clip just the
+   part of the list that's already behind it, on the native scroll timeline.
+   Leave room at the sides and bottom for focus outlines. */
+@keyframes clip-past-header {
+  from { clip-path: inset(0% -12px -12px); }
+  to { clip-path: inset(100% -12px -12px); }
+}
+@supports (animation-timeline: view(block 1px 0px)) and (animation-range: exit-crossing) {
+  @media screen and (pointer: coarse), screen and (max-width: 950px) {
+    .library-body {
+      animation: clip-past-header linear both;
+      animation-timeline: view(block calc(var(--bar) / 2) 0px);
+      animation-range: exit-crossing 0% exit-crossing 100%;
+    }
+  }
+}
 .research-list li {
   padding: clamp(24px, 3vw, 56px) 0;
   position: relative;
@@ -940,7 +962,8 @@ footer h2 {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  :root:not([data-playing]) *,
+  /* The list clip only hides offscreen content. It adds no visible motion. */
+  :root:not([data-playing]) *:not(.library-body),
   :root:not([data-playing]) *:before,
   :root:not([data-playing]) *:after {
     transition: none !important;
