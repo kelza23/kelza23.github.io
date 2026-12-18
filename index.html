@@ -17,10 +17,19 @@
   <meta name="twitter:description" content="Kelvin Choo, an engineer in Geelong working with industry and research teams on applied AI, computer vision and optimisation.">
   <link rel="canonical" href="https://kelza23.github.io/">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23080c10'/%3E%3Cpath d='M7 17v30M29 17 13 32l16 15M57 21a15 15 0 1 0 0 22' stroke='%2342ffe2' fill='none' stroke-width='4'/%3E%3C/svg%3E">
-  <link rel="preload" href="/fonts/manrope.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/src/portfolio/style.css">
   <script type="module" src="/src/portfolio/story.js"></script>
-  <noscript><style>.stage,.terrain,.motion,.panel button,#ribbon{display:none}.panel-frame{min-height:0;padding:110px var(--left) 20px}.copy{width:100%}dialog{display:block;position:relative;margin:2rem auto;max-height:none}dialog form{display:none}#about{background:#42ffe2}</style></noscript>
+  <noscript>
+    <style>
+      .story .stage, .library .terrain, .motion, .panel button, #ribbon, dialog form { display: none; }
+      .story .panel .panel-frame { min-height: 0; padding: calc(var(--bar) + 32px) var(--left) 32px; }
+      .story .panel .copy { width: 100%; }
+      .story .panel .lead { max-width: 55ch; }
+      #about, .career { background: #42ffe2; }
+      dialog { display: block; position: relative; margin: 2rem auto; max-height: none; }
+    </style>
+  </noscript>
 </head>
 <body>
   <a class="skip" href="#about">Skip the interactive projects</a>
@@ -42,7 +51,7 @@
         <div class="controls">
           <a class="explore" href="#heads-up"><span class="circle"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3V21M4 13 12 21 20 13"/></svg></span><span class="prompt">Scroll to explore</span></a>
           <div class="progress">
-            <span class="counter"><span id="section-name">Projects</span> <span id="number">01</span> / <span id="total">05</span></span>
+            <span class="counter"><span id="section-name">Projects</span> <span class="position"><span id="number">01</span> / <span id="total">05</span></span></span>
             <div class="steps" role="group" aria-label="Projects">
               <a href="#home" aria-label="Introduction" aria-current="step"><span>Intro</span></a>
               <a href="#heads-up" aria-label="Heads Up Safe Route"><span>Heads Up</span></a>

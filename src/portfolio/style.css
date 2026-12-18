@@ -1,10 +1,22 @@
 @font-face {
-  font-family: Manrope;
-  src: url('/fonts/manrope.woff2') format('woff2');
-  font-weight: 300 800;
+  font-family: 'Instrument Sans';
+  src: url('/fonts/instrument-sans.woff2') format('woff2');
+  font-weight: 400 700;
   font-display: swap;
 }
+@font-face {
+  font-family: 'Instrument fallback';
+  src: local('Arial');
+  size-adjust: 102%;
+  ascent-override: 95%;
+  descent-override: 24.5%;
+  line-gap-override: 0%;
+}
 :root {
+  --face: 'Instrument Sans', 'Instrument fallback', sans-serif;
+  --ui-size: clamp(0.875rem, 1.05vw, 1rem);
+  --ui-weight: 550;
+  --body-size: clamp(1rem, 1.25vw, 1.375rem);
   color-scheme: dark;
   --base: #080c10;
   --signal: #ff7546;
@@ -32,9 +44,7 @@ body {
   margin: 0;
   background: var(--base);
   color: var(--fg);
-  font:
-    450 1rem/1.62 Manrope,
-    sans-serif;
+  font: 425 1rem/1.6 var(--face);
 }
 h1,
 h2,
@@ -100,8 +110,8 @@ header {
   height: var(--bar);
   position: fixed;
   z-index: 5;
-  font-size: 0.91rem;
-  font-weight: 550;
+  font-size: var(--ui-size);
+  font-weight: var(--ui-weight);
 }
 header:before {
   content: '';
@@ -169,7 +179,8 @@ nav a[aria-current],
   bottom: 5.4svh;
   z-index: 2;
   pointer-events: none;
-  font-size: 0.85rem;
+  font-size: var(--ui-size);
+  font-weight: var(--ui-weight);
 }
 .controls a,
 .controls button {
@@ -191,9 +202,8 @@ nav a[aria-current],
   border: 1px solid #73858a;
   border-radius: 50%;
   justify-content: center;
-  font:
-    400 20px/1 Manrope,
-    sans-serif;
+  font-size: 1.25rem;
+  line-height: 1;
   transition:
     border-color 0.2s,
     color 0.2s;
@@ -283,9 +293,9 @@ nav a[aria-current],
 
 h1,
 h2 {
-  font-weight: 640;
+  font-weight: 620;
   line-height: 1.045;
-  letter-spacing: -0.04em;
+  letter-spacing: -0.035em;
   text-wrap: balance;
 }
 h1 {
@@ -301,24 +311,21 @@ h2 {
   margin: 24px 0;
 }
 .lead {
-  max-width: 39ch;
-  font-size: clamp(16px, 1.25vw, 22px);
+  /* Keep the last word clear of the drawings, including the truck approach. */
+  max-width: 23.5em;
+  font-size: var(--body-size);
   color: var(--copy, #d4e0e1);
-  line-height: 1.7;
+  line-height: 1.6;
   text-wrap: pretty;
-}
-.intro .lead {
-  max-width: 36ch;
-  font-size: clamp(17px, 1.42vw, 26px);
 }
 .detail {
   display: inline-flex;
   align-items: center;
-  font-size: 0.95rem;
+  font-size: var(--ui-size);
   min-height: 44px;
   margin-top: 24px;
   border-bottom: 1px solid #778a90;
-  font-weight: 550;
+  font-weight: 600;
 }
 dialog h3 {
   color: var(--fg);
@@ -355,23 +362,18 @@ body.dialog-open {
   .copy {
     width: 47%;
   }
-  .lead {
-    font-size: 15px;
-  }
 }
 @media (max-width: 760px), (max-aspect-ratio: 4/5) {
   :root {
     --edge: 6vw;
     --left: 7vw;
     --bar: 72px;
+    --ui-size: 0.8125rem;
   }
   nav {
     position: static;
     transform: none;
     gap: 4vw;
-  }
-  header {
-    font-size: 0.8rem;
   }
   .logo {
     width: 38px;
@@ -405,7 +407,7 @@ body.dialog-open {
   }
   .lead,
   .intro .lead {
-    font-size: clamp(0.93rem, 2.1vw, 1.25rem);
+    font-size: clamp(1rem, 2.1vw, 1.25rem);
     max-width: 45ch;
     line-height: 1.55;
   }
@@ -413,11 +415,10 @@ body.dialog-open {
   .detail {
     margin-top: 12px;
     min-height: 40px;
-    font-size: 0.88rem;
+    font-size: 0.9375rem;
   }
   .controls {
     bottom: 3.5svh;
-    font-size: 0.78rem;
   }
   .circle {
     width: 40px;
@@ -439,9 +440,6 @@ body.dialog-open {
 @media (max-width: 385px) {
   .prompt {
     display: none;
-  }
-  header {
-    font-size: 0.75rem;
   }
   .logo {
     width: 32px;
@@ -498,12 +496,6 @@ body.dialog-open {
   .intro .panel-frame {
     padding-top: 46svh;
   }
-  .panel .lead {
-    font-size: 14px;
-  }
-  .panel h2 {
-    font-size: 30px;
-  }
 }
 @media (max-height: 520px) and (orientation: landscape) {
   :root {
@@ -528,27 +520,15 @@ body.dialog-open {
     bottom: 10px;
   }
   .panel .lead {
-    font-size: 13px;
+    font-size: 0.875rem;
   }
-}
-@media (max-height: 520px) and (orientation: landscape) {
   .intro .panel-frame {
     align-items: center;
-  }
-
-
-  .intro .lead {
-    font-size: 14px;
   }
 }
 @media (max-height: 680px) and (orientation: portrait) {
   .panel h2 {
     font-size: clamp(25px, 8vw, 32px);
-  }
-}
-@media (max-width: 760px), (max-aspect-ratio: 4/5) {
-  .panel h2 {
-    letter-spacing: -0.04em;
   }
 }
 @media (max-width: 360px) {
@@ -605,7 +585,6 @@ dialog .detail {
 :root {
   --ease: cubic-bezier(0.2, 0, 0, 1);
   --duration: 240ms;
-  --mono: 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
 }
 html {
   scroll-padding-top: 0;
@@ -674,9 +653,9 @@ button.detail:hover span {
   gap: 12px;
   align-items: center;
   color: var(--hot);
-  font: 400 clamp(11px, 0.82vw, 14px) / 1.4 var(--mono);
-  text-transform: uppercase;
-  letter-spacing: 0.12em;
+  font-size: var(--ui-size);
+  font-weight: var(--ui-weight);
+  line-height: 1.4;
 }
 .terrain figcaption:before {
   content: '';
@@ -746,17 +725,17 @@ button.detail:hover span {
 }
 .meta {
   color: var(--sub);
-  font-size: clamp(0.8rem, 1vw, 1.1rem);
+  font-size: clamp(0.875rem, 1vw, 1rem);
   margin-bottom: 13px;
 }
 .meta time {
-  font: 500 1em/1.5 var(--mono);
+  font-variant-numeric: tabular-nums;
   color: var(--hot);
 }
 .publication-detail {
   margin: 14px 0 0;
   color: var(--sub);
-  font-size: clamp(0.8rem, 1vw, 1.1rem);
+  font-size: clamp(0.875rem, 1vw, 1rem);
 }
 .publication-detail a {
   text-decoration: underline;
@@ -779,8 +758,8 @@ button.detail:hover span {
 }
 .research-subtitle {
   font-size: clamp(32px, 3.2vw, 66px);
-  font-weight: 640;
-  letter-spacing: -0.04em;
+  font-weight: 620;
+  letter-spacing: -0.035em;
   margin: 12svh 0 1em;
 }
 @keyframes appear {
@@ -832,7 +811,7 @@ footer h2 {
   display: flex;
   align-items: center;
   gap: 36px;
-  font-size: 0.94rem;
+  font-size: var(--ui-size);
 }
 .colophon a {
   display: inline-flex;
@@ -876,7 +855,7 @@ footer h2 {
   .library-intro h2 {
     font-size: clamp(26px, 7.2vw, 53px);
     margin-top: 12px;
-    letter-spacing: -0.04em;
+    letter-spacing: -0.035em;
   }
   .terrain {
     width: 45%;
@@ -927,7 +906,7 @@ footer h2 {
     padding-top: 10svh;
   }
   .colophon {
-    font-size: 0.83rem;
+    font-size: var(--ui-size);
     gap: 5vw;
     margin-top: 44svh;
   }
@@ -1095,14 +1074,14 @@ nav a[aria-current] {
   text-decoration-thickness: 2px;
 }
 h1 {
-  font-weight: 730;
+  font-weight: 670;
 }
 h1 i {
   font-style: normal;
   color: var(--signal);
 }
 h2 {
-  line-height: 1.02;
+  line-height: 1.045;
   margin-top: 0;
 }
 h2 em {
@@ -1113,7 +1092,7 @@ h2 em {
   font-size: clamp(21px, 2vw, 38px);
   letter-spacing: -0.028em;
   line-height: 1.22;
-  font-weight: 580;
+  font-weight: var(--ui-weight);
   margin-bottom: 0.7em;
 }
 .period {
@@ -1124,9 +1103,6 @@ h2 em {
   line-height: 1.2;
   margin: 0 0 1em;
   font-weight: 620;
-}
-.detail {
-  font-weight: 650;
 }
 .panel .detail span {
   color: var(--signal);
@@ -1244,14 +1220,14 @@ h2 em {
 }
 .library .meta time {
   color: var(--hot);
-  font-weight: 680;
+  font-weight: 600;
 }
 .library .meta {
   font-weight: 500;
 }
 @media (max-width: 760px), (max-aspect-ratio: 4/5) {
   .period {
-    font-size: 15px;
+    font-size: 0.9375rem;
     margin-bottom: 12px;
   }
   .speciality {
@@ -1260,9 +1236,6 @@ h2 em {
   .intro h1 {
     font-size: 13.25vw;
   }
-  .intro .lead {
-    font-size: clamp(15px, 2.2vw, 20px);
-  }
   #about .about-links a {
     padding: 10px 14px;
     gap: 0;
@@ -1270,7 +1243,7 @@ h2 em {
 }
 @media (max-height: 680px) {
   .period {
-    font-size: 14px;
+    font-size: 0.875rem;
     margin-bottom: 8px;
   }
   .speciality {
@@ -1286,11 +1259,8 @@ h2 em {
   .intro h1 {
     font-size: 7vw;
   }
-  .intro .lead {
-    font-size: 13px;
-  }
   .period {
-    font-size: 13px;
+    font-size: 0.875rem;
   }
   .about-links {
     gap: 12px;
@@ -1309,10 +1279,6 @@ h1 br {
   h1 br {
     display: initial;
   }
-  .intro .lead {
-    font-size: clamp(15px, 1.25vw, 22px);
-    max-width: 38ch;
-  }
 }
 @media (max-height: 520px) and (orientation: landscape) {
   .intro h1 {
@@ -1321,7 +1287,7 @@ h1 br {
 }
 @media (max-width: 760px) and (min-height: 521px) {
   .intro h1 {
-    font-size: 14vw;
+    font-size: 13.6vw;
     margin: 0 0 14px;
   }
 }
@@ -1354,24 +1320,51 @@ h1 br {
   }
 }
 
-/* On compact landscape screens keep controls clear of long project notes. */
+/* Keep the link and the progress controls apart on short screens. */
+@media (max-width: 360px) and (max-height: 620px) {
+  .panel h2 {
+    margin: 0 0 8px;
+  }
+  .panel .lead {
+    font-size: 0.9375rem;
+  }
+}
+@media (max-width: 360px), (orientation: landscape) and (max-height: 390px) {
+  #about .about-links {
+    gap: 0 10px;
+  }
+  #about .about-links .detail {
+    font-size: 0.875rem;
+  }
+  #about .about-links a {
+    padding: 8px 10px;
+  }
+}
+@media (orientation: landscape) and (max-height: 390px) {
+  .panel .copy {
+    width: 49%;
+    padding-bottom: 0;
+  }
+  .panel h2 {
+    font-size: clamp(21px, 3.8vw, 26px);
+    margin: 0 0 6px;
+  }
+  .panel .detail {
+    margin-top: 5px;
+  }
+  .panel .lead {
+    line-height: 1.4;
+  }
+}
 @media (orientation: landscape) and (max-height: 370px) {
   .panel .panel-frame {
     padding: 54px var(--left) 10px;
   }
   .panel .copy {
     width: 53%;
-    padding-bottom: 0;
-  }
-  .panel h2 {
-    font-size: clamp(21px, 4vw, 26px);
-    margin: 0 0 6px;
   }
   .panel .lead {
     line-height: 1.38;
-  }
-  .panel .detail {
-    margin-top: 5px;
   }
   .controls {
     left: 55%;
@@ -1385,18 +1378,38 @@ h1 br {
   }
 }
 
-/* The same five positions represent one section at a time. */
+/* Keep the section and count still while the progress line follows the swipe. */
 .progress {
   position: absolute;
   left: 50%;
   transform: translateX(-50%);
-  width: clamp(380px, 38vw, 680px);
+  width: clamp(380px, 35vw, 560px);
+  display: grid;
+  grid-template-columns: 5em minmax(0, 1fr) 5em;
+  align-items: center;
+  line-height: 1.35;
 }
 .counter {
-  display: none;
+  display: contents;
+}
+#section-name {
+  grid-column: 1;
+  text-align: right;
+}
+.position {
+  grid-column: 3;
+  color: var(--sub);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  word-spacing: 0.08em;
+}
+#section-name, #number {
+  color: var(--fg);
+  font-weight: 600;
 }
 .steps {
   --travel: 0;
+  grid-area: 1 / 2;
   display: grid;
   grid-template-columns: repeat(5, 1fr);
   position: relative;
@@ -1405,7 +1418,7 @@ h1 br {
 .steps::after {
   content: '';
   position: absolute;
-  inset: 12px 10% auto;
+  inset: calc(50% - 0.5px) 10% auto;
   height: 1px;
   background: var(--sub);
   opacity: 0.43;
@@ -1417,27 +1430,27 @@ h1 br {
   transform-origin: left;
 }
 .steps a {
-  position: relative;
   z-index: 1;
-  display: flex;
-  align-items: center;
-  flex-direction: column;
-  font: 550 clamp(11px, 0.91vw, 15px)/1.35 var(--mono);
+  display: grid;
+  place-items: center;
   color: var(--sub);
   min-height: 44px;
-  white-space: nowrap;
+}
+/* Plain links remain readable without CSS. Styled stops use the full
+   accessible name on focus or hover, one destination at a time. */
+.steps a span {
+  display: none;
 }
 .steps a::before {
   content: '';
   width: 8px;
   height: 8px;
+  box-sizing: border-box;
   background: var(--base);
   border: 1px solid currentColor;
   border-radius: 50%;
-  margin: 7px auto 9px;
 }
-.steps a[aria-current],
-.steps a:hover {
+.steps a[aria-current], .steps a:is(:hover, :focus-visible) {
   color: var(--signal);
 }
 .steps a[aria-current]::before {
@@ -1445,11 +1458,25 @@ h1 br {
   outline: 1px solid currentColor;
   outline-offset: 3px;
 }
+@media (min-width: 951px) and (hover: hover) {
+  .steps a:is(:hover, :focus-visible)::after {
+    content: attr(aria-label);
+    position: absolute;
+    bottom: 100%;
+    left: 50%;
+    transform: translateX(-50%);
+    width: max-content;
+    max-width: 100%;
+    color: var(--fg);
+    text-align: center;
+    text-wrap: balance;
+    pointer-events: none;
+  }
+}
 .switch .motion {
   width: auto;
-  min-width: 72px;
+  min-width: 76px;
   gap: 6px;
-  font-weight: 600;
 }
 .motion[data-paused] {
   color: var(--hot);
@@ -1483,51 +1510,32 @@ h1 br {
   }
   .progress {
     position: relative;
-    width: clamp(130px, 41vw, 280px);
+    display: block;
+    width: clamp(130px, 41vw, 270px);
     left: auto;
     transform: none;
   }
   .counter {
     display: flex;
     align-items: baseline;
-    gap: 0.45em;
+    justify-content: space-between;
     margin-inline: 7%;
-    color: var(--sub);
-    white-space: nowrap;
-    font: 550 11px/1.25 var(--mono);
-  }
-  #section-name {
-    margin-right: auto;
-    font: 650 13px/1.3 Manrope, sans-serif;
-    color: var(--fg);
-  }
-  #number {
-    color: var(--fg);
   }
   .steps {
     margin: -3px 0 -8px;
   }
   .steps a {
     min-height: 34px;
-    justify-content: center;
-  }
-  .steps a span {
-    display: none;
   }
   .steps a::before {
-    width: 6px;
-    height: 6px;
-    margin: 0;
-  }
-  .steps::before, .steps::after {
-    top: 16.5px;
+    width: 7px;
+    height: 7px;
   }
   .controls .switch {
     gap: 5px;
   }
   .switch .motion {
     min-width: 64px;
-    font-size: 12px;
     margin-right: 2px;
     gap: 3px;
   }
@@ -1537,8 +1545,7 @@ h1 br {
 }
 @media (max-width: 369px) {
   .progress { width: 120px; }
-  .counter { gap: 0.3em; font-size: 10px; }
-  #section-name { font-size: 12px; }
+  :root { --ui-size: 0.75rem; }
   .controls .switch { gap: 3px; }
   .switch .motion { min-width: 58px; }
   .switch .motion[data-paused] { padding-inline: 5px; }
@@ -1577,7 +1584,7 @@ h1 br {
 #deakin h3 {
   color: #06171b;
   font-weight: 700;
-  letter-spacing: -0.04em;
+  letter-spacing: -0.035em;
   margin: 0 36px 4px 0;
   line-height: 1.1;
 }
@@ -1624,7 +1631,7 @@ h1 br {
 .fellowship-timeline p { line-height: 1.55; }
 .fellowship-timeline a {
   display: block;
-  font-weight: 650;
+  font-weight: 600;
   text-decoration: underline;
   text-underline-offset: 4px;
   padding-block: 10px;

@@ -28,6 +28,9 @@ import { createLibrary } from './library.js';
     footer = $('#contact'),
     canvas = $('#scene'),
     ctx = canvas.getContext('2d');
+  // Share the same font stack with the HTML, including the local fallback.
+  const face = getComputedStyle(document.body).fontFamily;
+  const labelFont = (px) => '600 ' + px + 'px ' + face;
   let knot;
   const rescue = Wire.rescue();
   const models = {
@@ -304,7 +307,7 @@ import { createLibrary } from './library.js';
     const font = max(12, min(16, w * 0.022));
     const labelY = small ? height * (height <= 680 ? 0.369 : 0.395) : height * (height <= 370 ? 0.766 : 0.803);
     ctx.globalAlpha = opacity * sceneOpacity;
-    ctx.font = '700 ' + font + 'px Manrope, sans-serif';
+    ctx.font = labelFont(font);
     ctx.textBaseline = 'middle';
     ctx.shadowBlur = onAqua() ? 0 : 5;
     ctx.shadowColor = '#080c10';
@@ -438,13 +441,13 @@ import { createLibrary } from './library.js';
       }
     }
     // Leave space above both models for stable labels even on narrow phones.
-    const font = small ? max(10, min(13, width * 0.031)) : max(11, min(15, width * 0.0105));
+    const font = small ? max(11, min(13, width * 0.032)) : max(11, min(15, width * 0.0105));
     const baseline = small ? max(96, height * 0.136) : max(85, height * 0.192);
     function label(point, name, side, colour, visibility) {
       ctx.save();
       const x = width * (small ? (side === 1 ? 0.095 : 0.905) : side === 1 ? 0.496 : 0.943);
       ctx.textAlign = side === 1 ? 'left' : 'right';
-      ctx.font = '650 ' + font + 'px Manrope,sans-serif';
+      ctx.font = labelFont(font);
       const inner = x + side * ctx.measureText(name).width;
       ctx.beginPath();
       trace([[x, baseline], [inner, baseline], point]);
@@ -621,7 +624,7 @@ import { createLibrary } from './library.js';
     const baseline = height * (index === about ? 0.19 : 0.175);
     const alpha = 1 - wave(abs(delta), 0.04, 0.23);
     ctx.save();
-    ctx.font = '600 ' + max(12, min(15, width * 0.0096)) + 'px Manrope,sans-serif';
+    ctx.font = labelFont(max(12, min(15, width * 0.0096)));
     const len = ctx.measureText(tag[1]).width;
     const elbow = edge + (left ? 1 : -1) * (len + 12);
     ctx.textAlign = left ? 'left' : 'right';
