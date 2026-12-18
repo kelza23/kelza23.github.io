@@ -1,4 +1,5 @@
 import { Wire } from './geometry.js';
+import { createMorph } from './morph.js';
 import { JourneyModels } from './journey-models.js';
 import { createBoardingScene } from './boarding.js';
 import { createLibrary } from './library.js';
@@ -12,19 +13,17 @@ import { createLibrary } from './library.js';
   const wave = (v, a, b) => smooth((v - a) / (b - a));
   const panels = all('.panel'),
     copies = all('.panel .copy'),
-    ticks = all('.ruler a');
+    groups = all('.steps'),
+    ticks = all('.steps a');
   const last = panels.length - 1,
     nav = all('header nav a'),
     about = panels.indexOf($('#about')),
     career = panels.indexOf($('#journey')),
-    stops = all('.chapters a'),
-    careerEnd = career + stops.length - 1;
+    careerEnd = last;
   const inCareer = (i) => i >= career && i <= careerEnd;
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const portrait = matchMedia('(max-width:760px),(max-aspect-ratio:4/5)');
   const stage = $('.stage'),
-    chapters = $('.chapters'),
-    controls = $('.controls'),
     contact = $('.contact'),
     footer = $('#contact'),
     canvas = $('#scene'),
@@ -42,7 +41,16 @@ import { createLibrary } from './library.js';
     fellowship: { ...Wire.driver(), yaw: -0.23, mobileSize: 10.85 },
     swinburne: { ...rescue, network: true, yaw: 0.45, pitch: 0.5, size: 21.3, drift: 0.55 },
   };
-  $('#total').textContent = String(panels.length).padStart(2, '0');
+  // Respect the OS default, with an explicit per-site choice on this browser.
+  const motionKey = 'portfolio.motion';
+  function initialPause() {
+    try {
+      const value = localStorage.getItem(motionKey);
+      if (value === 'pause') return true;
+      if (value === 'play-reduced' && motion.matches) return false;
+    } catch { /* Storage can be unavailable in private browsing. */ }
+    return motion.matches;
+  }
   const library = createLibrary(invalidate);
   let width,
     height,
@@ -54,7 +62,8 @@ import { createLibrary } from './library.js';
     lastY = 0,
     active = -1;
   let time = 0,
-    paused = false,
+    paused = initialPause(),
+    stillFrame = paused,
     animate = true,
     previous = 0,
     raf = 0,
@@ -70,6 +79,8 @@ import { createLibrary } from './library.js';
     // Measure layout only when its boxes actually change. Safari's toolbar
     // can resize the visual viewport repeatedly during a single swipe.
     const rect = stage.getBoundingClientRect();
+    flight = null;
+    displayed = null;
     if (!rect.width || !rect.height) return;
     const rotated = starts && abs(rect.width - width) > 1 && (width > height) !== (rect.width > rect.height);
     const old = rotated ? boundaries() : null;
@@ -129,6 +140,8 @@ import { createLibrary } from './library.js';
     for (let j = 1; j < pts.length; j++) ctx.lineTo(pts[j][0], pts[j][1]);
   }
   let sceneOpacity = 1;
+  const darkInk = ['#064e55', '#033e45', '#071e29', '#05252c', '#05262c', '#aa2a09', '#075860'];
+  const onAqua = () => active >= about;
   function stroke(colour, thickness, alpha = 1) {
     ctx.lineWidth = thickness;
     ctx.strokeStyle = colour;
@@ -283,7 +296,9 @@ import { createLibrary } from './library.js';
   }
   function caption(status, icon, opacity = 1) {
     ctx.save();
-    const accent = icon === 'warning' ? '#ff854f' : '#50ffe1';
+    const accent = onAqua()
+      ? (icon === 'warning' ? '#982300' : '#05272b')
+      : (icon === 'warning' ? '#ff854f' : '#50ffe1');
     const w = small ? width : width * 0.56;
     const x = width * (small ? 0.5 : height <= 370 ? 0.75 : 0.722);
     const font = max(12, min(16, w * 0.022));
@@ -291,7 +306,7 @@ import { createLibrary } from './library.js';
     ctx.globalAlpha = opacity * sceneOpacity;
     ctx.font = '700 ' + font + 'px Manrope, sans-serif';
     ctx.textBaseline = 'middle';
-    ctx.shadowBlur = 5;
+    ctx.shadowBlur = onAqua() ? 0 : 5;
     ctx.shadowColor = '#080c10';
     ctx.fillStyle = accent;
     ctx.translate(x - ctx.measureText(status).width / 2 - 0.85 * font, labelY);
@@ -307,7 +322,7 @@ import { createLibrary } from './library.js';
       ctx.lineTo(1.14, 0.43);
       ctx.closePath();
       ctx.fill();
-      ctx.strokeStyle = '#080c10';
+      ctx.strokeStyle = onAqua() ? '#42ffe2' : '#080c10';
       ctx.beginPath();
       ctx.moveTo(0.57, -0.17);
       ctx.lineTo(0.57, 0.06);
@@ -459,17 +474,20 @@ import { createLibrary } from './library.js';
     ctx.restore();
     sceneOpacity = original;
   }
-  function aerialLink(maze, project, t, span, delta) {
-    const scale = max(0.63, min(1.32, span / 600));
+  function droneCamera(project, t) {
     const heading = 0.14 + 0.09 * sin(t * 0.8);
     const x = 0.24 * sin(t * 0.71),
       y = 7.52 + 0.13 * sin(t * 1.85);
-    const fly = ([u, v, w]) =>
+    return ([u, v, w]) =>
       project([
         x + u * cos(heading) + w * sin(heading),
         y + v + 0.02 * w * sin(t * 1.17),
         w * cos(heading) - u * sin(heading),
       ]);
+  }
+  function aerialLink(maze, project, t, span, delta) {
+    const scale = max(0.63, min(1.32, span / 600));
+    const fly = droneCamera(project, t);
     const uplink = fly([0, -0.5, 0]);
     ctx.save();
     ctx.lineCap = 'round';
@@ -507,14 +525,14 @@ import { createLibrary } from './library.js';
       ctx.setLineDash([4.5 * scale, 4 * scale]);
       ctx.beginPath();
       trace([uplink, target]);
-      stroke(maze.network && connected ? '#53ffdc' : '#ff8551', 1.35 * scale, 0.83);
+      stroke(maze.network ? (connected ? '#003c4c' : '#9b270a') : '#ff8551', 1.35 * scale, 0.83);
       ctx.setLineDash([]);
       const phase = (t * 0.34 + i / 3 + 0.08) % 1;
       const f = 1 - abs(2 * phase - 1);
       const [px, py] = point(f);
       ctx.beginPath();
       trace([point(clamp(f + (phase < 0.5 ? -0.096 : 0.096))), [px, py]]);
-      stroke('#ff9966', 2.1 * scale);
+      stroke(maze.network ? '#9b270a' : '#ff9966', 2.1 * scale);
       glow(px, py, 11 * scale, '#ff6025b8');
       ctx.beginPath();
       ctx.arc(px, py, 2.45 * scale, 0, PI * 2);
@@ -535,18 +553,18 @@ import { createLibrary } from './library.js';
         u,
       );
     }
-    diagram(maze.drone, fly, 0, t);
+    diagram(maze.network ? { ...maze.drone, inkPalette: darkInk } : maze.drone, fly, 0, t);
     for (const [u, v, w, direction] of maze.drone.motors) {
       const angle = direction * t * 9 + u * 0.82;
       const blade = (radius, offset = 0) =>
         fly([u + radius * cos(angle + offset), v, w + radius * sin(angle + offset)]);
       ctx.beginPath();
       trace([blade(-0.95), blade(0.95)]);
-      stroke('#c9ffff', 2.1 * scale, 0.95);
+      stroke(maze.network ? '#051e35' : '#c9ffff', 2.1 * scale, 0.95);
       for (const direction of [-1, 1]) {
         ctx.beginPath();
         trace(Array.from({ length: 9 }, (_, i) => blade(0.94 * direction, i * 0.082)));
-        stroke('#2cffdc', 1.5 * scale, 0.8);
+        stroke(maze.network ? '#06383b' : '#2cffdc', 1.5 * scale, 0.8);
       }
     }
     ctx.restore();
@@ -573,13 +591,13 @@ import { createLibrary } from './library.js';
       const hot = (0.5 + 0.5 * cos((i * 2 * PI) / steps - angleAt)) ** 6;
       ctx.beginPath();
       for (let j = 0; j <= 20; j++) trace([a[j], b[j]]);
-      stroke(hot > 0.18 ? '#8ffefa' : '#a5c9ff', small ? 0.62 : 0.81, amount * lit * (0.55 + 0.39 * hot));
+      stroke(hot > 0.18 ? '#152439' : '#095765', small ? 0.62 : 0.81, amount * lit * (0.55 + 0.39 * hot));
       ctx.beginPath();
       trace([b[0], b[20]]);
-      stroke('#a2d3fa', 0.64, lit * amount * 0.73);
+      stroke('#042e3c', 0.64, lit * amount * 0.73);
       ctx.beginPath();
       for (const j of [0, 10, 20]) trace([a[j], b[j]]);
-      stroke('#93f7f7', 1.05, amount * (0.46 + 0.52 * hot));
+      stroke('#003443', 1.05, amount * (0.46 + 0.52 * hot));
     }
     const [px, py] = at(ribbon(angleAt, 0));
     ctx.globalAlpha = amount;
@@ -597,7 +615,7 @@ import { createLibrary } from './library.js';
     const tag = state.tag || [state.radios?.[1], 'Unitree Go2'];
     if (!tag?.[0]) return;
     const [x, y] = project(tag[0]);
-    const ink = index === about ? '#082023' : '#d8e9ec';
+    const ink = index >= about ? '#082023' : '#d8e9ec';
     const left = ['sar', 'journey', 'rail', 'about'].includes(panels[index].id);
     const edge = width * (left ? 0.49 : 0.94);
     const baseline = height * (index === about ? 0.19 : 0.175);
@@ -614,26 +632,26 @@ import { createLibrary } from './library.js';
       [x, y],
     ]);
     stroke(ink, 0.95, 0.8 * alpha);
-    ctx.globalAlpha = alpha;
+    ctx.globalAlpha = alpha * sceneOpacity;
     ctx.fillStyle = ink;
     ctx.fillText(tag[1], edge, baseline - 9);
     ctx.beginPath();
     ctx.arc(x, y, 4, 0, PI * 2);
-    ctx.fillStyle = index === about ? '#bb2b06' : '#ff7942';
+    ctx.fillStyle = index >= about ? '#bb2b06' : '#ff7942';
     ctx.fill();
     ctx.restore();
   }
   // Local time starts once a scene comes into focus, not when the page loads.
-  let sceneIndex = -1, entered = 0;
-  function renderScene(index, delta) {
-    const t = motion.matches ? 0 : time;
+  let sceneIndex = -1, entered = 0, flight = null;
+  function pose(index, distance, t, elapsed) {
+    let delta = distance;
     const isIntro = index === 0;
     const pos = index + delta;
     const crossing = pos > about && pos < careerEnd;
     // Keep project labels legible all the way to the next scene.
     if (!crossing && !isIntro) delta *= 0.22;
     const fold = crossing ? wave(abs(delta), 0.29, 0.48) : 0;
-    const expansion = isIntro ? wave(delta, 0.25, 0.575) : 0;
+    const expansion = isIntro ? wave(delta, 0.025, 0.26) : 0;
     const relative = delta * (isIntro ? 1.94 : 0.71);
     const short = height <= 680;
     const compact = !small && height <= 370;
@@ -656,7 +674,40 @@ import { createLibrary } from './library.js';
       (isDriver && small ? height * 0.012 : 0);
     const truckWidth = small ? min(diameter * (short ? 1.26 : 1.06), width * 0.948) : diameter * 0.94;
     const span =
-      (isTruck ? truckWidth : diameter) * (1 + expansion * 0.38 + (!isIntro ? 0.11 * abs(delta) : 0));
+      (isTruck ? truckWidth : diameter) * (1 + expansion * 0.24 + (!isIntro ? 0.11 * abs(delta) : 0));
+    const view = { index, delta, pos, t, elapsed, fold, x, y, span, diameter, relative };
+    if (isIntro) {
+      const project = camera(
+        [0, -0.43, 0],
+        -0.21 + sin(t * 0.25) * 0.34 + ax * 0.18 + relative,
+        -0.28 + 0.17 * cos(t * 0.32) + ay * 0.14 + relative * 0.58,
+        -0.25 + 0.09 * sin(t * 0.18) + relative * 0.42,
+        7.45,
+        span,
+        x,
+        y,
+      );
+      return { ...view, project, knot };
+    }
+    const m = models[panels[index].id];
+    const pullback = wave(abs(distance), 0.025, 0.23);
+    const state = m.at ? { ...m, ...m.at(elapsed, pullback) } : m;
+    const drift = m.drift ?? 1;
+    const project = camera(
+      state.origin,
+      state.yaw + (0.135 * sin(t * 0.33) + ax * 0.13) * drift + relative,
+      state.pitch + ((ay * 0.09 + 0.04 * sin(t * 0.21)) * drift + relative * 0.16) * (m.drone ? 0.45 : 1),
+      0,
+      small && state.mobileSize ? state.mobileSize : state.size,
+      span,
+      x,
+      y,
+    );
+    if (onAqua()) state.inkPalette = darkInk;
+    return { ...view, m, state, project, fly: m.drone ? droneCamera(project, elapsed) : null };
+  }
+  function renderScene(view, opacity = 1) {
+    const { index, delta, pos, t, elapsed, fold, x, y, span, diameter, relative, m, state, project } = view;
     ctx.save();
     let toBand;
     if (fold > 0) {
@@ -670,37 +721,10 @@ import { createLibrary } from './library.js';
       );
     }
     // Only the active model owns the caption, even when a swipe stops halfway.
-    sceneOpacity = crossing ? 1 - wave(abs(delta), 0.33, 0.49) : 1;
-    if (animate && !crossing) sceneOpacity *= 0.7 + 0.3 * wave(t - entered, 0, 0.16);
-    if (isIntro) {
-      const project = camera(
-        [0, -0.43, 0],
-        -0.21 + sin(t * 0.25) * 0.34 + ax * 0.18 + relative,
-        -0.28 + 0.17 * cos(t * 0.32) + ay * 0.14 + relative * 0.58,
-        -0.25 + 0.09 * sin(t * 0.18) + relative * 0.42,
-        7.45,
-        span,
-        x,
-        y,
-      );
-      sculpture(project, t + relative * 4, span, motion.matches ? 0 : t - entered);
+    sceneOpacity = fold > 0 ? 1 - wave(abs(delta), 0.33, 0.49) : opacity;
+    if (view.knot) {
+      sculpture(project, t + relative * 4, span, stillFrame ? 0 : elapsed);
     } else {
-      const m = models[panels[index].id];
-      const elapsed = motion.matches ? (m.still ?? 0) : max(0, t - entered);
-      const state = m.at ? { ...m, ...m.at(elapsed) } : m;
-      const drift = m.drift ?? 1;
-      const project = camera(
-        state.origin,
-        state.yaw + (0.135 * sin(t * 0.33) + ax * 0.13) * drift + relative,
-        state.pitch + ((ay * 0.09 + 0.04 * sin(t * 0.21)) * drift + relative * 0.16) * (m.drone ? 0.45 : 1),
-        0,
-        small && state.mobileSize ? state.mobileSize : state.size,
-        span,
-        x,
-        y,
-      );
-      if (index === about && fold < 0.9)
-        state.inkPalette = ['#003840', '#002427', '#082024', '#032126', '#041619', '#b32c08', '#006065'];
       let draw = project;
       if (toBand) {
         // Bend each projected point towards its corresponding position on the strip.
@@ -732,16 +756,43 @@ import { createLibrary } from './library.js';
     sceneOpacity = 1;
     ctx.restore();
   }
-  // Draw a single scene per frame, including at the midpoint of a swipe.
+  // Store the two camera poses once per crossing. The scroll offset alone
+  // sets the interpolation, so reversing a swipe follows the same wires.
   function paint(position) {
-    const index = Math.round(position);
     ctx.clearRect(0, 0, width, height);
-    if (sceneIndex !== index) {
-      sceneIndex = index;
-      entered = time - (paused ? (models[panels[index].id]?.still ?? 0) : 0);
-    }
     ground(position);
-    renderScene(index, position - index);
+    const index = Math.round(position);
+    const start = floor(position);
+    const fraction = position - start;
+    const distance = abs(position - index);
+    const t = stillFrame ? 0 : time;
+    if (!paused && start < about && distance > 0.26) {
+      if (flight?.start !== start) {
+        const before = sceneIndex === start ? max(0, t - entered) : 0;
+        const after = sceneIndex === start + 1 ? max(0, t - entered) : 0;
+        const left = pose(start, 0.26, t, before);
+        const right = pose(start + 1, -0.26, t, after);
+        flight = { start, left, right, draw: createMorph(left, right, small) };
+      }
+      const amount = wave(distance, 0.26, 0.36);
+      const edge = index === start ? flight.left : flight.right;
+      // Keep the live endpoint running during a slow swipe or a pause at its edge.
+      if (amount < 1) {
+        const elapsed = edge.elapsed + (time - edge.t);
+        renderScene(pose(index, position - index, t, elapsed), 1 - amount);
+      }
+      flight.draw(ctx, (fraction - 0.26) / 0.48, amount, time, onAqua());
+      return;
+    }
+    if (flight || sceneIndex !== index) {
+      const previousPose = flight && (index === flight.start ? flight.left : flight.right);
+      const age = previousPose?.index === index ? previousPose.elapsed + time - previousPose.t : 0;
+      entered = time - (paused ? (models[panels[index].id]?.still ?? 0) : age);
+      sceneIndex = index;
+      flight = null;
+    }
+    const elapsed = stillFrame ? (models[panels[index].id]?.still ?? 0) : max(0, t - entered);
+    renderScene(pose(index, position - index, t, elapsed));
   }
   function updateControls(index) {
     if (active === index) return;
@@ -752,21 +803,20 @@ import { createLibrary } from './library.js';
       copies[index].removeAttribute('inert');
     }
     active = index;
-    $('#number').textContent = String(index + 1).padStart(2, '0');
+    const isAbout = index >= about;
+    const group = groups[Number(isAbout)];
+    const localIndex = index - (isAbout ? about : 0);
+    $('#section-name').textContent = group.getAttribute('aria-label');
+    $('#number').textContent = String(localIndex + 1).padStart(2, '0');
+    $('#total').textContent = String(group.children.length).padStart(2, '0');
+    groups.forEach((item) => { item.hidden = item !== group; });
     $('.explore').href = '#' + (panels[index + 1]?.id || 'research');
-    const showStops = inCareer(index);
-    $('.ruler').hidden = showStops;
-    chapters.hidden = !showStops;
-    controls.classList.toggle('in-career', showStops);
-    stops.forEach((el, i) =>
-      i === index - career ? el.setAttribute('aria-current', 'step') : el.removeAttribute('aria-current'),
-    );
     const prompt =
       index === 0
         ? 'Scroll to explore'
         : index === last
           ? 'Research'
-          : showStops
+          : inCareer(index)
             ? 'Next chapter'
             : index === about
               ? 'Start journey'
@@ -781,8 +831,17 @@ import { createLibrary } from './library.js';
       i === index ? el.setAttribute('aria-current', 'step') : el.removeAttribute('aria-current'),
     );
   }
-  let currentPage, lastTravel;
-  let position = 0;
+  let currentPage;
+  let position = 0, displayed = null;
+  // Only the wireframe needs a speed limit. Short flicks can skip several
+  // animation frames on a phone. Never alter the native scroll offset.
+  function followScroll(target, seconds) {
+    if (paused || displayed === null || abs(target - displayed) > 1.15) return target;
+    const gap = target - displayed;
+    // Catch up after a flick without skipping the entire morph in one frame.
+    const step = min(0.16, seconds * max(1.65, abs(gap) * 10));
+    return abs(gap) <= step ? target : displayed + Math.sign(gap) * step;
+  }
   function onScroll(y) {
     lastY = y;
     let i = 0;
@@ -792,11 +851,11 @@ import { createLibrary } from './library.js';
     // changes the scene after the finger stops or reverses direction.
     const raw = i + (i === last ? 0 : clamp((y - starts[i] - extra) / height));
     const index = Math.round(raw);
-    const next = motion.matches || paused ? index : raw;
+    const next = paused ? index : raw;
     const atFooter = y > pageEnd - innerHeight * 1.38;
-    const tone = y >= research - 1 && y < contactTop - 1 ? 'paper' : index === about ? 'aqua' : 'ink';
+    const tone = y >= research - 1 && y < contactTop - 1 ? 'paper' : index >= about ? 'aqua' : 'ink';
     const page = atFooter ? -2 : y > research - height * 0.35 ? 2 : index >= about ? 1 : index ? 0 : -1;
-    library.read(y, motion.matches);
+    library.read(y, stillFrame);
     if (document.documentElement.dataset.tone !== tone) document.documentElement.dataset.tone = tone;
     if (page !== currentPage) {
       contact.toggleAttribute('data-active', atFooter);
@@ -806,11 +865,10 @@ import { createLibrary } from './library.js';
       currentPage = page;
     }
     updateControls(index);
-    if (inCareer(index)) {
-      const travel = clamp((next - career) / (stops.length - 1));
-      if (travel !== lastTravel) chapters.style.setProperty('--travel', travel);
-      lastTravel = travel;
-    }
+    const group = groups[Number(index >= about)];
+    const offset = index >= about ? about : 0;
+    const travel = clamp((next - offset) / (group.children.length - 1)).toFixed(3);
+    if (group.style.getPropertyValue('--travel') !== travel) group.style.setProperty('--travel', travel);
     // Oversize chapters (e.g. enlarged type) can use the extra scroll distance.
     const shift = index === i ? min(extra, y - starts[i]) : 0;
     const transform = shift > 1 ? 'translateY(' + -shift + 'px)' : '';
@@ -822,11 +880,11 @@ import { createLibrary } from './library.js';
     if (document.hidden || !height) return;
     const changed = dirty;
     const y = changed ? max(0, scrollY) : lastY;
-    animate = !motion.matches && !paused && !document.body.classList.contains('dialog-open');
+    animate = !paused && !document.body.classList.contains('dialog-open');
     if (animate) {
       // Cap idle animation at 30fps and scroll rendering at display rates up
       // to 60fps. Sticky positioning remains independent of this clock.
-      const interval = changed ? 15 : 31;
+      const interval = changed || displayed !== position ? 15 : 31;
       if (now - previous < interval) {
         schedule();
         return;
@@ -839,9 +897,10 @@ import { createLibrary } from './library.js';
       dirty = false;
       position = onScroll(y);
     }
+    displayed = followScroll(position, (now - previous) / 1000);
     previous = now;
-    if (y < research) paint(position);
-    const moving = library.paint(y, motion.matches ? 0 : time, animate, motion.matches);
+    if (y < research) paint(displayed);
+    const moving = library.paint(y, stillFrame ? 0 : time, animate, stillFrame);
     if ((y < research && animate) || moving) schedule();
   }
   function schedule() {
@@ -860,7 +919,8 @@ import { createLibrary } from './library.js';
       el.tabIndex = -1;
       el.focus({ preventScroll: true });
     }
-    const glide = !motion.matches && !paused && distance > 8 && distance <= height * 1.32;
+    const glide = !paused && distance > 8 && distance <= height * 1.32;
+    if (!glide) displayed = null;
     scrollTo({ top: end, behavior: glide ? 'smooth' : 'auto' });
     invalidate();
   }
@@ -879,16 +939,33 @@ import { createLibrary } from './library.js';
   $('.previous').onclick = () => go(active - 1);
   $('.next').onclick = () => go(active + 1);
   const toggles = all('.motion');
-  function toggleMotion() {
-    paused = !paused;
-    const label = paused ? 'Play animation' : 'Pause animation';
+  function updatePlayback() {
+    const label = paused ? 'Play animations' : 'Pause animations';
+    document.documentElement.toggleAttribute('data-playing', !paused);
     for (const button of toggles) {
       button.setAttribute('aria-label', label);
       button.title = label;
-      button.querySelector('path').setAttribute('d', paused ? 'M7 4L19 12L7 20Z' : 'M8 5v14M16 5v14');
+      button.toggleAttribute('data-paused', paused);
+      button.querySelector('path').setAttribute('d', paused ? 'M6 4L19 12L6 20Z' : 'M8 5v14M16 5v14');
     }
+    $('.switch .motion span').textContent = paused ? 'Play' : 'Pause';
+  }
+  function toggleMotion() {
+    paused = !paused;
+    if (!paused && stillFrame) {
+      stillFrame = false;
+      sceneIndex = -1;
+      previous = 0;
+    }
+    try {
+      if (paused) localStorage.setItem(motionKey, 'pause');
+      else if (motion.matches) localStorage.setItem(motionKey, 'play-reduced');
+      else localStorage.removeItem(motionKey);
+    } catch { /* Session only. */ }
+    updatePlayback();
     invalidate();
   }
+  updatePlayback();
   toggles.forEach((button) => (button.onclick = toggleMotion));
   all('[data-dialog]').forEach((button) => {
     button.onclick = () => {
@@ -916,9 +993,23 @@ import { createLibrary } from './library.js';
     }
   });
   addEventListener('scroll', invalidate, { passive: true });
-  document.addEventListener('visibilitychange', invalidate);
-  addEventListener('pageshow', invalidate);
-  motion.addEventListener('change', invalidate);
+  function resume() {
+    // iOS may suspend an outstanding animation frame while the tab is hidden.
+    cancelAnimationFrame(raf);
+    raf = 0;
+    if (!document.hidden) invalidate();
+  }
+  document.addEventListener('visibilitychange', resume);
+  addEventListener('pageshow', resume);
+  canvas.addEventListener('contextrestored', resize);
+  motion.addEventListener('change', () => {
+    try { localStorage.removeItem(motionKey); } catch { /* Session only. */ }
+    stillFrame = paused = motion.matches;
+    sceneIndex = -1;
+    flight = displayed = null;
+    updatePlayback();
+    invalidate();
+  });
   $('.story').classList.add('ready');
   const observer = new ResizeObserver(resize);
   observer.observe($('main'));

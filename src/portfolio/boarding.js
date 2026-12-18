@@ -422,9 +422,9 @@ export function createBoardingScene() {
     );
   }
 
-  function at(elapsed) {
+  function at(elapsed, pullback = 0) {
     const t = elapsed % 7.85;
-    const zoom = ease(0.52, 2.85, t) * (1 - ease(5.83, 7.64, t));
+    const zoom = ease(0.52, 2.85, t) * (1 - ease(5.83, 7.64, t)) * (1 - pullback);
     return {
       t,
       zoom,
@@ -434,5 +434,5 @@ export function createBoardingScene() {
       pitch: 0.24 - 0.09 * zoom,
     };
   }
-  return { draw, at, still: 3.9, drift: 0.34 };
+  return { draw, at, lines: tram.lines, doors: tram.doors, still: 3.9, drift: 0.34 };
 }

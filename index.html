@@ -41,27 +41,25 @@
         <canvas id="scene" aria-hidden="true"></canvas>
         <div class="controls">
           <a class="explore" href="#heads-up"><span class="circle"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3V21M4 13 12 21 20 13"/></svg></span><span class="prompt">Scroll to explore</span></a>
-          <div class="ruler" role="group" aria-label="Scene navigation">
-            <a href="#home" aria-label="Introduction" aria-current="step"></a>
-            <a href="#heads-up" aria-label="Heads Up Safe Route"></a>
-            <a href="#sar" aria-label="IEEE SMCS competition"></a>
-            <a href="#safe2go" aria-label="Safe2Go DriverAssist"></a>
-            <a href="#rail" aria-label="Decision support system"></a>
-            <a href="#about" aria-label="About Kelvin"></a>
-            <a href="#journey" aria-label="Career journey, civil engineering"></a>
-            <a href="#doctoral" aria-label="Doctoral research"></a>
-            <a href="#fellowship" aria-label="Research fellowship"></a>
-            <a href="#swinburne" aria-label="Swinburne"></a>
-          </div>
-          <div class="chapters" role="group" aria-label="Career journey" hidden>
-            <a href="#journey" aria-label="Bachelor of Civil Engineering"><span>BEng</span></a>
-            <a href="#doctoral" aria-label="Doctoral research"><span>PhD</span></a>
-            <a href="#fellowship" aria-label="2023 to 2025, research fellowship"><span>2023</span></a>
-            <a href="#swinburne" aria-label="2025 to present, Swinburne"><span>2025</span></a>
+          <div class="progress">
+            <span class="counter"><span id="section-name">Projects</span> <span id="number">01</span> / <span id="total">05</span></span>
+            <div class="steps" role="group" aria-label="Projects">
+              <a href="#home" aria-label="Introduction" aria-current="step"><span>Intro</span></a>
+              <a href="#heads-up" aria-label="Heads Up Safe Route"><span>Heads Up</span></a>
+              <a href="#sar" aria-label="Search and Rescue Competition"><span>Rescue</span></a>
+              <a href="#safe2go" aria-label="Safe2Go DriverAssist"><span>Safe2Go</span></a>
+              <a href="#rail" aria-label="Decision support system"><span>Rail</span></a>
+            </div>
+            <div class="steps" role="group" aria-label="About" hidden>
+              <a href="#about" aria-label="From research to practice"><span>Overview</span></a>
+              <a href="#journey" aria-label="Civil engineering"><span>BEng</span></a>
+              <a href="#doctoral" aria-label="Doctoral research"><span>PhD</span></a>
+              <a href="#fellowship" aria-label="2023 to 2025, research fellowship"><span>2023–25</span></a>
+              <a href="#swinburne" aria-label="2025 to present, Swinburne"><span>2025–now</span></a>
+            </div>
           </div>
           <div class="switch">
-            <button class="motion" aria-label="Pause animation" title="Pause animation"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg></button>
-            <span class="counter" aria-hidden="true"><span id="number">01</span> / <span id="total"></span></span>
+            <button class="motion" aria-label="Pause animations" title="Pause animations"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg><span>Pause</span></button>
             <button class="previous circle" aria-label="Previous scene"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12H3M11 4 3 12 11 20"/></svg></button>
             <button class="next circle" aria-label="Next scene"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12H21M13 4 21 12 13 20"/></svg></button>
           </div>
@@ -100,7 +98,7 @@
         <div class="panel-track"><div class="panel-frame">
         <div class="copy">
           <h2>Safe2Go <br><em>DriverAssist</em></h2>
-          <p class="lead">I led Deakin’s computer vision research for Safe2Go DriverAssist. Developed with Alstom, the prototype analyses camera footage to flag passengers who may be at risk of falling as they board.</p>
+          <p class="lead">At Deakin, I worked with Alstom on the computer vision system for Safe2Go DriverAssist. The prototype uses camera footage to flag passengers who may be at risk of falling as they board.</p>
           <p class="visually-hidden">In the animation, a camera tracks a passenger boarding a tram. A potential fall risk alert appears while they are unsteady and clears when they reach the handrail.</p>
           <button class="detail" data-dialog="role">Inside the prototype <span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3V21M3 12H21"/></svg></span></button>
         </div>
@@ -152,10 +150,10 @@
       <section class="panel career" id="fellowship">
         <div class="panel-track"><div class="panel-frame">
         <div class="copy">
-          <h2>Research <br>leadership<span>.</span></h2>
-          <p class="period">2023–2025</p>
-          <p class="lead">As a Research Fellow at Deakin, I led computer vision research with Alstom and evaluated immersive training with FLAIM Systems. I supervised PhD and undergraduate students and co-authored studies on driver fatigue detection and drone image classification.</p>
-          <a class="detail" href="https://doi.org/10.5954/ICAROB.2025.OS26-1">Read the driver fatigue study <span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M5 5H19V19"/></svg></span></a>
+          <h2>Research <br>at Deakin<span>.</span></h2>
+          <p class="period">Research Fellow · 2023–2025</p>
+          <p class="lead">I worked with Alstom on passenger safety and with FLAIM Systems on virtual reality training. I also supervised PhD and undergraduate students and co-authored a study on driver fatigue detection.</p>
+          <button class="detail" data-dialog="deakin" aria-haspopup="dialog">Explore the fellowship <span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3V21M3 12H21"/></svg></span></button>
         </div>
         </div></div>
       </section>
@@ -247,6 +245,34 @@
     <h3 id="approach-title">How I work</h3>
     <p>I work with the people responsible for an operational decision to establish what information they need, which constraints matter and how they will assess a prototype.</p>
     <p>In rail maintenance, for example, a workshop needs to allocate staff while keeping enough trains in service. My doctoral research examined how planners could compare those trade-offs before committing to a schedule.</p>
+  </dialog>
+  <dialog aria-modal="true" id="deakin" aria-labelledby="deakin-title">
+    <div class="deakin-heading">
+      <form method="dialog"><button aria-label="Close" class="circle"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5 19 19M5 19 19 5"/></svg></button></form>
+      <h3 id="deakin-title">Research at Deakin</h3>
+      <p class="tenure">August 2023 – September 2025</p>
+    </div>
+    <ol class="fellowship-timeline">
+      <li>
+        <h4>Industry research</h4>
+        <p>With Alstom, I worked on a prototype that analysed video on an NVIDIA Jetson computer to identify passengers at risk of falling during boarding.</p>
+        <p>With FLAIM Systems, I compared virtual reality training with conventional training, looking at cognitive workload and fatigue.</p>
+      </li>
+      <li>
+        <h4>Student supervision</h4>
+        <p>I supervised PhD and undergraduate students. One focus was how to make computer vision models small enough to run on devices with limited computing power.</p>
+      </li>
+      <li>
+        <h4>Research talks · March and June 2025</h4>
+        <p>In March, I spoke about applications of AI at UCSI University in Kuala Lumpur. In June, I presented my work on rail maintenance scheduling at Telkom University in Purwokerto.</p>
+      </li>
+      <li>
+        <h4>Computer vision publications · 2025</h4>
+        <p>I co-authored two studies on computer vision, one on detecting driver fatigue and the other on classifying images captured by drones.</p>
+        <a href="https://doi.org/10.5954/ICAROB.2025.OS26-1">Read the driver fatigue study ↗</a>
+        <a href="https://link.springer.com/article/10.1007/s00500-025-10512-3">Read the lightweight CNN study ↗</a>
+      </li>
+    </ol>
   </dialog>
   <dialog aria-modal="true" id="role" aria-labelledby="role-title">
     <form method="dialog"><button aria-label="Close" class="circle"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5 19 19M5 19 19 5"/></svg></button></form>
