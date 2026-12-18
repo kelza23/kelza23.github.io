@@ -23,7 +23,8 @@ import { createLibrary } from './library.js';
   const inCareer = (i) => i >= career && i <= careerEnd;
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const portrait = matchMedia('(max-width:760px),(max-aspect-ratio:4/5)');
-  const stage = $('.stage'),
+  const story = $('.story'),
+    stage = $('.stage'),
     contact = $('.contact'),
     footer = $('#contact'),
     canvas = $('#scene'),
@@ -82,14 +83,17 @@ import { createLibrary } from './library.js';
   function resize() {
     // Measure layout only when its boxes actually change. Safari's toolbar
     // can resize the visual viewport repeatedly during a single swipe.
+    // The stage can have extra space below the canvas for a tall final
+    // chapter. Only its content box defines the drawing viewport.
     const rect = stage.getBoundingClientRect();
+    const viewHeight = parseFloat(getComputedStyle(stage).height);
     flight = null;
     displayed = null;
-    if (!rect.width || !rect.height) return;
-    const rotated = starts && abs(rect.width - width) > 1 && (width > height) !== (rect.width > rect.height);
+    if (!rect.width || !viewHeight) return;
+    const rotated = starts && abs(rect.width - width) > 1 && (width > height) !== (rect.width > viewHeight);
     const old = rotated ? boundaries() : null;
     width = rect.width;
-    height = rect.height;
+    height = viewHeight;
     small = portrait.matches && !(height <= 520 && width > height);
     const segments = small ? 120 : 208;
     if (knot?.length !== segments + 1) knot = Wire.manifold(segments);
@@ -307,7 +311,9 @@ import { createLibrary } from './library.js';
     const x = width * (small ? 0.5 : height <= 370 ? 0.75 : 0.722);
     const font = max(12, min(16, w * 0.022));
     const labelY = small ? height * (height <= 680 ? 0.369 : 0.395) : height * (height <= 370 ? 0.766 : 0.803);
-    ctx.globalAlpha = opacity * sceneOpacity;
+    // Let the mobile caption leave with the maze, before it reaches the nav.
+    const exit = small && active === last ? wave(lastY - starts[last], height * 0.1, height * 0.22) : 0;
+    ctx.globalAlpha = opacity * sceneOpacity * (1 - exit);
     ctx.font = labelFont(font);
     ctx.textBaseline = 'middle';
     ctx.shadowBlur = onAqua() ? 0 : 5;
@@ -835,7 +841,7 @@ import { createLibrary } from './library.js';
       i === index ? el.setAttribute('aria-current', 'step') : el.removeAttribute('aria-current'),
     );
   }
-  let currentPage;
+  let currentPage, endSpace = 0;
   let position = 0, displayed = null;
   // Only the wireframe needs a speed limit. Short flicks can skip several
   // animation frames on a phone. Never alter the native scroll offset.
@@ -862,6 +868,7 @@ import { createLibrary } from './library.js';
     library.read(y, stillFrame);
     if (document.documentElement.dataset.tone !== tone) document.documentElement.dataset.tone = tone;
     if (page !== currentPage) {
+      $('.controls').toggleAttribute('inert', page === 2 || atFooter);
       contact.toggleAttribute('data-active', atFooter);
       nav.forEach((a, j) =>
         j === page ? a.setAttribute('aria-current', 'location') : a.removeAttribute('aria-current'),
@@ -873,8 +880,14 @@ import { createLibrary } from './library.js';
     const offset = index >= about ? about : 0;
     const travel = clamp((next - offset) / (group.children.length - 1)).toFixed(3);
     if (group.style.getPropertyValue('--travel') !== travel) group.style.setProperty('--travel', travel);
-    // Oversize chapters (e.g. enlarged type) can use the extra scroll distance.
-    const shift = index === i ? min(extra, y - starts[i]) : 0;
+    // The last frame scrolls out naturally. Match its full height so the
+    // artwork, copy and controls leave together even with enlarged text.
+    const space = index === last ? max(0, research - starts[last] - height) : 0;
+    if (space !== endSpace) {
+      endSpace = space;
+      story.style.setProperty('--end-space', space + 'px');
+    }
+    const shift = index === i && i !== last ? min(extra, y - starts[i]) : 0;
     const transform = shift > 1 ? 'translateY(' + -shift + 'px)' : '';
     if (copies[index].style.transform !== transform) copies[index].style.transform = transform;
     return next;
@@ -1013,7 +1026,7 @@ import { createLibrary } from './library.js';
     updatePlayback();
     invalidate();
   });
-  $('.story').classList.add('ready');
+  story.classList.add('ready');
   const observer = new ResizeObserver(resize);
   observer.observe($('main'));
   observer.observe(stage);

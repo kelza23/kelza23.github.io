@@ -121,8 +121,8 @@ header:before {
   z-index: -1;
   pointer-events: none;
 }
-/* Keep an opaque edge above the navigation as Safari retracts its toolbar. */
-:root[data-tone='paper'] header::before {
+/* Keep the outgoing chapter and paper titles behind the Safari toolbar. */
+:root:is([data-tone='aqua'], [data-tone='paper']) header::before {
   inset: -200% 0 0;
   background: var(--base);
 }
@@ -161,14 +161,15 @@ nav a[aria-current],
 .story {
   isolation: isolate;
   position: relative;
+  --end-space: 0px;
 }
 .stage {
   position: sticky;
   top: 0;
+  box-sizing: content-box;
   height: 100vh;
-  margin-bottom: -100vh;
   height: 100svh;
-  margin-bottom: -100svh;
+  padding-bottom: var(--end-space);
   pointer-events: none;
   overflow: hidden;
   overflow: clip;
@@ -187,6 +188,12 @@ nav a[aria-current],
   pointer-events: none;
   font-size: var(--ui-size);
   font-weight: var(--ui-weight);
+}
+:root[data-playing] .controls {
+  transition: opacity 140ms ease-out;
+}
+.controls[inert] {
+  opacity: 0;
 }
 .controls a,
 .controls button {
@@ -247,6 +254,15 @@ nav a[aria-current],
   pointer-events: none;
 }
 @media screen {
+  .story:not(.ready) .stage {
+    display: none;
+  }
+  /* Overlap the first panel instead of shortening the sticky stage's
+     margin box. The stage and final panel must stop at the same edge. */
+  .story.ready .stage + .panel {
+    margin-top: calc(-100vh - var(--end-space));
+    margin-top: calc(-100svh - var(--end-space));
+  }
   .story.ready .panel-track {
     margin: -65vh 0;
     margin-block: -65svh;
@@ -1146,7 +1162,7 @@ h2 em {
 :root[data-playing] .stage:before {
   transition: transform 220ms var(--ease);
 }
-:root[data-tone='aqua'] .stage:before {
+:root:is([data-tone='aqua'], [data-tone='paper']) .stage:before {
   transform: scaleX(1);
 }
 .stage canvas {
