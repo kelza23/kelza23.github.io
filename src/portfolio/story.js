@@ -816,15 +816,15 @@ import { createLibrary } from './library.js';
     $('.explore').href = '#' + (panels[index + 1]?.id || 'research');
     const prompt =
       index === 0
-        ? 'Scroll to explore'
+        ? 'Explore projects'
         : index === last
           ? 'Research'
           : inCareer(index)
             ? 'Next chapter'
             : index === about
-              ? 'Start journey'
+              ? 'Start career journey'
               : index === about - 1
-                ? 'About me'
+                ? 'About'
                 : 'Next project';
     $('.prompt').textContent = prompt;
     $('.explore').setAttribute('aria-label', prompt);
